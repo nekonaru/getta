@@ -106,7 +106,6 @@ export interface CookieBucket {
 	id: string;
 	name: string;
 	file: string;
-	domain: string;
 	added_at: number;
 }
 
@@ -171,7 +170,6 @@ export interface AppSettings {
 	resolve_shortlinks: boolean;
 	accent: string;
 	compact_mode: boolean;
-	shortcuts: Record<string, string>;
 	rss_feeds: RssFeed[];
 	active_profile: string;
 	safe_mode: boolean;

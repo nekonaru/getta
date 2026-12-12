@@ -142,8 +142,8 @@
 			if (toolsState[tool]) toolsState[tool].progress = event.percent;
 		});
 		return () => {
-			void unlistenFinished.then((fn) => fn?.());
-			void unlistenProgress.then((fn) => fn?.());
+			void unlistenFinished.then((fn) => fn?.()).catch(() => {});
+			void unlistenProgress.then((fn) => fn?.()).catch(() => {});
 		};
 	});
 

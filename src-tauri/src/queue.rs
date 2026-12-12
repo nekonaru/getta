@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 
 use chrono::Timelike;
 use sha2::Digest;
-use tokio::io::{AsyncBufReadExt, BufReader};
+use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::process::Command;
 
 use crate::models::{Analysis, DownloadMode, QueueItemInfo, QueueStatus, RecoveryEntry};
@@ -896,6 +896,10 @@ fn title_from_url(url: &str) -> String {
 }
 
 /// Hash a file in bounded chunks so large downloads never load into RAM.
+async fn hash_file_async(path: String) -> Result<Option<String>, tokio::task::JoinError> {
+    tokio::task::spawn_blocking(move || hash_file(&path)).await
+}
+
 fn hash_file(path: &str) -> Option<String> {
     use std::io::Read;
     let file = std::fs::File::open(path).ok()?;
@@ -1195,7 +1199,7 @@ async fn run_direct_job(app: tauri::AppHandle, id: u64, generation: u64) {
             item.expected_sha256.clone(),
         )
     };
-    if std::fs::create_dir_all(&output_dir).is_err() {
+    if tokio::fs::create_dir_all(&output_dir).await.is_err() {
         finalize_error(&app, id, "The download folder cannot be created.", false);
         return;
     }
@@ -1211,7 +1215,7 @@ async fn run_direct_job(app: tauri::AppHandle, id: u64, generation: u64) {
             item.part_path = Some(part_path.to_string_lossy().into_owned());
         }
     }
-    let existing = std::fs::metadata(&part_path).ok().map(|m| m.len()).unwrap_or(0);
+    let existing = tokio::fs::metadata(&part_path).await.ok().map(|m| m.len()).unwrap_or(0);
     let mut builder = reqwest::Client::builder().timeout(std::time::Duration::from_secs(300));
     if !proxy.is_empty() {
         if let Ok(proxy_obj) = reqwest::Proxy::all(&proxy) {
@@ -1243,11 +1247,12 @@ async fn run_direct_job(app: tauri::AppHandle, id: u64, generation: u64) {
     let total = response
         .content_length()
         .map(|n| if resumed { n + existing } else { n });
-    let mut file = match std::fs::OpenOptions::new()
+    let mut file = match tokio::fs::OpenOptions::new()
         .create(true)
         .append(resumed)
         .truncate(!resumed)
         .open(&part_path)
+        .await
     {
         Ok(file) => file,
         Err(e) => {
@@ -1266,7 +1271,7 @@ async fn run_direct_job(app: tauri::AppHandle, id: u64, generation: u64) {
             finalize_maybe_retry(&app, id, "The connection was interrupted.");
             return;
         };
-        if std::io::Write::write_all(&mut file, &bytes).is_err() {
+        if file.write_all(&bytes).await.is_err() {
             finalize_error(&app, id, "Could not write the downloaded file.", false);
             return;
         }
@@ -1293,9 +1298,20 @@ async fn run_direct_job(app: tauri::AppHandle, id: u64, generation: u64) {
             emit_queue(&app);
         }
     }
+    if file.flush().await.is_err() {
+        finalize_error(&app, id, "Could not write the downloaded file.", false);
+        return;
+    }
     drop(file);
     if let Some(expected) = expected_sha256.as_ref() {
-        let actual = hash_file(&part_path.to_string_lossy());
+        let hash_path = part_path.to_string_lossy().into_owned();
+        let actual = match hash_file_async(hash_path).await {
+            Ok(value) => value,
+            Err(e) => {
+                finalize_error(&app, id, &format!("Checksum verification failed: {e}"), false);
+                return;
+            }
+        };
         let matched = actual
             .as_deref()
             .map(|digest| digest.eq_ignore_ascii_case(expected.trim()))
@@ -1310,7 +1326,7 @@ async fn run_direct_job(app: tauri::AppHandle, id: u64, generation: u64) {
             return;
         }
     }
-    if std::fs::rename(&part_path, &final_path).is_err() {
+    if tokio::fs::rename(&part_path, &final_path).await.is_err() {
         finalize_error(&app, id, "Could not finalize the downloaded file.", false);
         return;
     }
@@ -1320,7 +1336,7 @@ async fn run_direct_job(app: tauri::AppHandle, id: u64, generation: u64) {
             item.part_path = None;
         }
     }
-    let size = std::fs::metadata(&final_path).ok().map(|m| m.len());
+    let size = tokio::fs::metadata(&final_path).await.ok().map(|m| m.len());
     let (title, platform, thumbnail, quality) = {
         let Some(state) = app.try_state::<AppState>() else { return };
         let mut inner = state.queue.inner.lock().unwrap_or_else(|e| e.into_inner());
@@ -1403,7 +1419,7 @@ async fn run_job(app: tauri::AppHandle, id: u64, generation: u64) {
         (output_dir, args, ytdlp_path)
     };
 
-    if std::fs::create_dir_all(&output_dir).is_err() {
+    if tokio::fs::create_dir_all(&output_dir).await.is_err() {
         if is_current(&app, id, generation) {
             finalize_error(&app, id, "The download folder cannot be created.", false);
         }
@@ -1602,7 +1618,21 @@ async fn run_job(app: tauri::AppHandle, id: u64, generation: u64) {
             };
             if let Some(expected) = expected_sha256.as_ref() {
                 let target = file_paths.first().or(fallback_path.as_ref());
-                let actual = target.and_then(|path| hash_file(path));
+                let actual = match target {
+                    Some(path) => match hash_file_async(path.clone()).await {
+                        Ok(value) => value,
+                        Err(e) => {
+                            finalize_error(
+                                &app,
+                                id,
+                                &format!("Checksum verification failed: {e}"),
+                                false,
+                            );
+                            return;
+                        }
+                    },
+                    None => None,
+                };
                 let matched = actual
                     .as_deref()
                     .map(|digest| digest.eq_ignore_ascii_case(expected.trim()))

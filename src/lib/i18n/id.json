@@ -478,7 +478,9 @@
 		"safeMode": "Mode aman",
 		"resetSafeMode": "Reset mode aman",
 		"newSmartFolder": "Folder pintar baru",
-		"videoQuality": "Kualitas"
+		"videoQuality": "Kualitas",
+		"activeProfile": "Aktif",
+		"bucketAdded": "Ditambahkan {date}"
 	},
 	"about": {
 		"tagline": "Setiap tautan, terkirim.",

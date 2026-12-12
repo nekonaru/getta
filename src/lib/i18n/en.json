@@ -478,7 +478,9 @@
 		"safeMode": "Safe mode",
 		"resetSafeMode": "Reset safe mode",
 		"newSmartFolder": "New smart folder",
-		"videoQuality": "Quality"
+		"videoQuality": "Quality",
+		"activeProfile": "Active",
+		"bucketAdded": "Added {date}"
 	},
 	"about": {
 		"tagline": "Every link, delivered.",

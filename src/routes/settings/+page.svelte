@@ -31,6 +31,14 @@
 
 	const settings = $derived(settingsStore.value);
 
+	function formatBucketDate(ts: number): string {
+		if (!ts) return "";
+		return new Date(ts * 1000).toLocaleDateString(
+			settings?.language === "id" ? "id-ID" : "en-US",
+			{ year: "numeric", month: "short", day: "numeric" }
+		);
+	}
+
 	onMount(async () => {
 		await refreshEngine();
 		void refreshProfiles();
@@ -155,7 +163,6 @@
 				id: crypto.randomUUID(),
 				name: name.trim() || stem,
 				file: picked,
-				domain: "",
 				added_at: Math.floor(Date.now() / 1000)
 			};
 			await enqueueUpdate((current) => ({
@@ -602,6 +609,7 @@
                                             <div class="bucket-row-text">
                                                 <span class="bucket-name">{bucket.name}{#if settings.cookie_file === bucket.file} <span class="bucket-active-chip mono">{t("settings.cookieActive")}</span>{/if}</span>
                                                 <span class="bucket-file mono" title={bucket.file}>{bucket.file}</span>
+                                                {#if bucket.added_at}<span class="bucket-added muted">{t("settings.bucketAdded", { date: formatBucketDate(bucket.added_at) })}</span>{/if}
                                             </div>
                                             <div class="bucket-actions">
                                                 <button disabled={patching} class="btn btn-sm" onclick={() => useBucket(bucket)}>{t("settings.cookieUse")}</button>
@@ -762,8 +770,8 @@
 						</div>
 						{#each profiles as profile (profile)}
 							<div class="row">
-								<span class="mono">{profile}</span>
-								<button class="btn btn-sm btn-ghost" onclick={() => doLoadProfile(profile)}>{t("settings.loadProfile")}</button>
+								<span class="mono">{profile}{#if settings.active_profile === profile} <span class="bucket-active-chip mono">{t("settings.activeProfile")}</span>{/if}</span>
+								<button class="btn btn-sm btn-ghost" disabled={settings.active_profile === profile} onclick={() => doLoadProfile(profile)}>{settings.active_profile === profile ? t("settings.activeProfile") : t("settings.loadProfile")}</button>
 							</div>
 						{/each}
 					</section>

@@ -85,7 +85,6 @@ pub struct CookieBucket {
     pub id: String,
     pub name: String,
     pub file: String,
-    pub domain: String,
     pub added_at: i64,
 }
 
@@ -95,7 +94,6 @@ impl Default for CookieBucket {
             id: uuid::Uuid::new_v4().to_string(),
             name: String::new(),
             file: String::new(),
-            domain: String::new(),
             added_at: 0,
         }
     }
@@ -320,8 +318,6 @@ pub struct AppSettings {
     #[serde(default = "default_compact")]
     pub compact_mode: bool,
     #[serde(default)]
-    pub shortcuts: std::collections::HashMap<String, String>,
-    #[serde(default)]
     pub rss_feeds: Vec<RssFeed>,
     #[serde(default)]
     pub active_profile: String,
@@ -390,7 +386,6 @@ impl Default for AppSettings {
             resolve_shortlinks: true,
             accent: "#00C896".to_string(),
             compact_mode: false,
-            shortcuts: std::collections::HashMap::new(),
             rss_feeds: Vec::new(),
             active_profile: String::new(),
             safe_mode: false,
