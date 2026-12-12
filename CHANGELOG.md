@@ -3,6 +3,24 @@
 All notable changes to Getta are documented here and in `CHANGELOG.id.md`.
 Newest version on top.
 
+## v1.2.5
+
+Existing-feature polish for smoother native downloads and a cleaner Settings screen.
+
+## Improvements
+
+- **Native direct downloads.** File writes now use async IO and checksum hashing runs off the async worker.
+- **Smaller Rust dependency graph.** Five unused crates were removed without changing behaviour.
+- **Unused settings fields.** The inert `shortcuts` setting and unused cookie-bucket domain field were removed while old settings files still load.
+- **Active profile.** Settings now marks the loaded profile and disables loading it again.
+- **Cookie bucket age.** Each bucket now shows the date it was added.
+- **Locale guard.** Automated tests now verify locale parity, string values, empty values and placeholder parity.
+
+## Bug fixes
+
+- **Deep-link errors.** Deep-link and listener cleanup promises now handle rejections instead of surfacing as unhandled errors.
+- **Checksum failures.** Flush failures and hashing task failures now report their actual cause instead of looking like a plain mismatch.
+
 ## v1.2.4
 
 Feature-wiring audit: every declared command, event, setting and label is now connected. No new features.

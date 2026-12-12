@@ -3,6 +3,24 @@
 Semua perubahan penting Getta didokumentasikan di sini dan di `CHANGELOG.md`.
 Versi terbaru di atas.
 
+## v1.2.5
+
+Penyempurnaan fitur yang sudah ada untuk unduhan native yang lebih lancar dan layar Pengaturan yang lebih bersih.
+
+## Peningkatan
+
+- **Unduhan langsung native.** Penulisan berkas kini memakai IO async dan hash checksum berjalan di luar worker async.
+- **Grafik dependensi Rust lebih kecil.** Lima crate yang tidak terpakai dihapus tanpa mengubah perilaku.
+- **Field pengaturan yang tidak terpakai.** Pengaturan `shortcuts` yang tidak aktif dan field domain bucket cookie yang tidak terpakai dihapus, sementara berkas pengaturan lama tetap bisa dimuat.
+- **Profil aktif.** Pengaturan kini menandai profil yang sudah dimuat dan mematikan tombol memuatnya lagi.
+- **Usia bucket cookie.** Tiap bucket kini menampilkan tanggal ditambahkan.
+- **Penjaga lokal.** Tes otomatis kini memverifikasi paritas bahasa, nilai string, nilai kosong, dan paritas placeholder.
+
+## Perbaikan bug
+
+- **Error tautan dalam.** Promise tautan dalam dan pembersihan listener kini menangani penolakan alih-alih muncul sebagai error yang tidak tertangani.
+- **Kegagalan checksum.** Kegagalan flush dan tugas hashing kini melaporkan penyebab aslinya, bukan terlihat seperti ketidakcocokan biasa.
+
 ## v1.2.4
 
 Audit pengkabelan fitur: semua command, event, pengaturan, dan label yang dideklarasikan kini tersambung. Tidak ada fitur baru.
