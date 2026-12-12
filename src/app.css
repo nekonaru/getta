@@ -924,12 +924,13 @@ select.input {
 
 .toast {
 	display: flex;
-	align-items: center;
+	align-items: flex-start;
 	gap: 10px;
 	background: var(--text);
 	color: var(--paper);
-	padding: 10px 14px;
+	padding: 10px 8px 10px 14px;
 	font-size: 13px;
+	line-height: 1.45;
 	border-radius: var(--r-sm);
 	box-shadow: var(--shadow);
 	animation: toast-in 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -938,6 +939,79 @@ select.input {
 .toast.error {
 	background: var(--bad);
 	color: #fff;
+}
+
+[data-theme="dark"] .toast.error {
+	color: var(--paper);
+}
+
+@media (prefers-color-scheme: dark) {
+	[data-theme="system"] .toast.error {
+		color: var(--paper);
+	}
+}
+
+.toast-icon {
+	flex: none;
+	display: inline-flex;
+	margin-top: 1px;
+	opacity: 0.85;
+}
+
+.toast-icon svg {
+	width: 16px;
+	height: 16px;
+}
+
+.toast-message {
+	flex: 1;
+	min-width: 0;
+	overflow-wrap: anywhere;
+	white-space: pre-wrap;
+}
+
+.toast-close {
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	margin: -4px 0;
+	padding: 0;
+	background: transparent;
+	border: none;
+	border-radius: var(--r-sm);
+	color: inherit;
+	cursor: pointer;
+	opacity: 0.75;
+}
+
+.toast-close:hover {
+	background: rgb(128 128 128 / 0.22);
+	opacity: 1;
+}
+
+.toast-close:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 2px;
+	opacity: 1;
+}
+
+.toast-close-icon {
+	display: inline-flex;
+	pointer-events: none;
+}
+
+.toast-close-icon svg {
+	width: 14px;
+	height: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.toast {
+		animation: none;
+	}
 }
 
 /* ---------- empty state ---------- */

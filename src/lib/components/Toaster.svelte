@@ -1,32 +1,124 @@
 <script lang="ts">
-	import { toastStore } from "#lib/stores/toast.svelte";
+	import { tick } from "svelte";
+	import { toastStore, type Toast } from "#lib/stores/toast.svelte";
 	import { t } from "#lib/i18n.svelte";
+
+	// Static, trusted SVG icons. Never pass user input into these strings.
+	const icons: Record<Toast["kind"], string> = {
+		success:
+			'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>',
+		error:
+			'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>',
+		info:
+			'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>',
+		warning:
+			'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
+	};
+
+	const closeIcon =
+		'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
+
+	let regionEl = $state<HTMLDivElement | null>(null);
+	let focusedToastId = $state<number | null>(null);
+	let lastOutsideFocus: HTMLElement | null = null;
+	let prevIds: number[] = [];
+
+	function rememberFocus(event: FocusEvent) {
+		const target = event.target;
+		if (target instanceof HTMLElement && regionEl && !regionEl.contains(target)) {
+			lastOutsideFocus = target;
+		}
+	}
+
+	function restoreFocus(index: number) {
+		void tick().then(() => {
+			const remaining = regionEl?.querySelectorAll<HTMLElement>("[data-toast-close]");
+			const target = remaining?.[index] ?? remaining?.[index - 1];
+			if (target) {
+				target.focus();
+			} else if (lastOutsideFocus?.isConnected) {
+				lastOutsideFocus.focus();
+			}
+		});
+	}
+
+	function dismissToast(id: number) {
+		toastStore.dismiss(id);
+	}
+
+	// When the focused toast disappears (manual dismiss, Escape, expiry, or
+	// store eviction), move focus to the next remaining toast, then the
+	// previous one, then back to wherever focus was before the region.
+	$effect(() => {
+		const ids = toastStore.items.map((item) => item.id);
+		const id = focusedToastId;
+		const index = id === null ? -1 : prevIds.indexOf(id);
+		prevIds = ids;
+		if (id === null || ids.includes(id)) return;
+		focusedToastId = null;
+		const active = document.activeElement;
+		if (active && active !== document.body) return;
+		restoreFocus(Math.max(0, index));
+	});
+
+	function onToastFocusIn(toast: Toast, event: FocusEvent) {
+		toastStore.pause(toast.id, "focus");
+		const target = event.target;
+		if (target instanceof HTMLElement && target.dataset.toastClose !== undefined) {
+			focusedToastId = toast.id;
+		}
+	}
+
+	function onToastFocusOut(toast: Toast, event: FocusEvent) {
+		toastStore.resume(toast.id, "focus");
+		// If the toast is already gone from the store, this focusout comes
+		// from DOM removal: keep focusedToastId so the $effect above can
+		// restore focus. Only clear it when the user actually moved away.
+		const stillPresent = toastStore.items.some((item) => item.id === toast.id);
+		if (!stillPresent) return;
+		const related = event.relatedTarget;
+		if (!(related instanceof Node) || !regionEl?.contains(related)) {
+			focusedToastId = null;
+		}
+	}
+
+	function onKeydown(event: KeyboardEvent) {
+		if (event.key !== "Escape" || event.repeat) return;
+		const active = document.activeElement;
+		if (!(active instanceof HTMLElement) || !regionEl?.contains(active)) return;
+		const focusedId = Number(active.dataset.toastClose);
+		if (Number.isInteger(focusedId)) {
+			dismissToast(focusedId);
+			return;
+		}
+		const last = toastStore.items[toastStore.items.length - 1];
+		if (last) dismissToast(last.id);
+	}
 </script>
 
-<div class="toast-region" aria-live="polite">
+<svelte:window onkeydown={onKeydown} onfocusin={rememberFocus} />
+
+<div class="toast-region" role="region" aria-label={t("toasts.label")} bind:this={regionEl}>
 	{#each toastStore.items as toast (toast.id)}
 		<div
-			class="toast {toast.kind === 'error' ? 'error' : ''}"
-			role={toast.kind === 'error' ? "alert" : "status"}
+			class="toast {toast.kind}"
+			role={toast.kind === "error" ? "alert" : "status"}
+			onmouseenter={() => toastStore.pause(toast.id, "hover")}
+			onmouseleave={() => toastStore.resume(toast.id, "hover")}
+			onfocusin={(event) => onToastFocusIn(toast, event)}
+			onfocusout={(event) => onToastFocusOut(toast, event)}
 		>
-			<span style="flex: 1">{toast.message}</span>
-			<button class="toast-close" aria-label={t("common.close")} onclick={() => toastStore.dismiss(toast.id)}>×</button>
+			<span class="toast-icon" aria-hidden="true">{@html icons[toast.kind]}</span>
+			<span class="toast-message">{toast.message}</span>
+			<button
+				type="button"
+				class="toast-close"
+				data-toast-close={toast.id}
+				aria-label={t("toasts.closeWithMessage", { message: toast.message })}
+				onclick={() => dismissToast(toast.id)}
+			>
+				<span class="toast-close-icon" aria-hidden="true">{@html closeIcon}</span>
+			</button>
 		</div>
 	{/each}
 </div>
-
-<style>
-	.toast-close {
-		background: transparent;
-		border: none;
-		color: inherit;
-		font-size: 18px;
-		line-height: 1;
-		cursor: pointer;
-		padding: 0 4px;
-		opacity: 0.8;
-	}
-	.toast-close:hover {
-		opacity: 1;
-	}
-</style>

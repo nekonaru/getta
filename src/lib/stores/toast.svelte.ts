@@ -1,26 +1,86 @@
 export interface Toast {
 	id: number;
 	message: string;
-	kind: "info" | "error";
+	kind: "info" | "error" | "success" | "warning";
+}
+
+export type ToastPauseReason = "hover" | "focus";
+
+interface TimerEntry {
+	handle: ReturnType<typeof setTimeout>;
+	startedAt: number;
+	remaining: number;
+	duration: number;
+	reasons: Set<ToastPauseReason>;
 }
 
 class ToastStore {
 	items = $state<Toast[]>([]);
 	private nextId = 1;
-	private timers = new Map<number, ReturnType<typeof setTimeout>>();
+	private timers = new Map<number, TimerEntry>();
 
-	push(message: string, kind: Toast["kind"] = "info"): void {
+	push(message: string, kind: Toast["kind"] = "info"): number {
+		const existing = this.items.find((t) => t.message === message && t.kind === kind);
+		if (existing) {
+			this.restart(existing.id);
+			return existing.id;
+		}
+		const evicted = this.items.slice(0, Math.max(0, this.items.length - 2));
+		for (const item of evicted) {
+			this.dismiss(item.id);
+		}
 		const id = this.nextId++;
-		this.items = [...this.items.slice(-2), { id, message, kind }];
+		this.items = [...this.items, { id, message, kind }];
 		const ttl = kind === "error" ? 8000 : 4500;
-		this.timers.set(id, setTimeout(() => this.dismiss(id), ttl));
+		this.timers.set(id, {
+			handle: setTimeout(() => this.dismiss(id), ttl),
+			startedAt: Date.now(),
+			remaining: ttl,
+			duration: ttl,
+			reasons: new Set(),
+		});
+		return id;
 	}
 
 	dismiss(id: number): void {
 		const timer = this.timers.get(id);
-		if (timer) clearTimeout(timer);
+		if (timer) clearTimeout(timer.handle);
 		this.timers.delete(id);
 		this.items = this.items.filter((t) => t.id !== id);
+	}
+
+	pause(id: number, reason: ToastPauseReason): void {
+		const entry = this.timers.get(id);
+		if (!entry || entry.reasons.has(reason)) return;
+		if (entry.reasons.size === 0) {
+			clearTimeout(entry.handle);
+			entry.remaining = Math.max(0, entry.remaining - (Date.now() - entry.startedAt));
+		}
+		entry.reasons.add(reason);
+	}
+
+	resume(id: number, reason: ToastPauseReason): void {
+		const entry = this.timers.get(id);
+		if (!entry || !entry.reasons.has(reason)) return;
+		entry.reasons.delete(reason);
+		if (entry.reasons.size > 0) return;
+		if (entry.remaining <= 0) {
+			this.dismiss(id);
+			return;
+		}
+		entry.startedAt = Date.now();
+		entry.handle = setTimeout(() => this.dismiss(id), entry.remaining);
+	}
+
+	private restart(id: number): void {
+		const entry = this.timers.get(id);
+		if (!entry) return;
+		clearTimeout(entry.handle);
+		entry.remaining = entry.duration;
+		if (entry.reasons.size === 0) {
+			entry.startedAt = Date.now();
+			entry.handle = setTimeout(() => this.dismiss(id), entry.duration);
+		}
 	}
 }
 

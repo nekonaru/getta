@@ -573,6 +573,10 @@
 		"queued": "Masuk antrean",
 		"close": "Tutup"
 	},
+	"toasts": {
+		"label": "Notifikasi",
+		"closeWithMessage": "Tutup notifikasi: {message}"
+	},
 	"time": {
 		"justNow": "baru saja",
 		"minutesAgo": "{n}m lalu",
