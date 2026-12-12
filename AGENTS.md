@@ -23,6 +23,7 @@ other projects into this repository. Every feature is written from scratch.
 | `LICENSE` | MIT |
 | `UI_LANGUAGES` | English, Bahasa Indonesia |
 | `VERIFICATION` | ci-only |
+| `PIPELINE` | pr |
 
 ## Layout
 
