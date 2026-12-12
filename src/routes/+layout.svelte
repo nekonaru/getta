@@ -79,7 +79,7 @@
 		void downloadsStore.start();
 		void api.engineStatus().then((engine) => (engineReady = engine.ytdlp.found)).catch(() => (engineReady = false));
 		void api.takePendingLinks().then((urls) => {
-			for (const url of urls) void handleDeepUrl(url);
+			for (const url of urls) void handleDeepUrl(url).catch(() => {});
 		}).catch(() => {});
 		void api.takePendingVerbs().then((verbs) => {
 			for (const verb of verbs) {
@@ -124,7 +124,7 @@
 
 		// Second-instance deep links forward here as an event.
 		const unlistenDeepLinkRequest = listen<string>("deep-link-request", (event) => {
-			void handleDeepUrl(event.payload);
+			void handleDeepUrl(event.payload).catch(() => {});
 		});
 		const unlistenEngineBroken = listen("engine-broken", () => {
 			toastStore.push(t("layout.engineBroken"), "error");
@@ -139,10 +139,16 @@
 
 		// getta://<url> links land here from the OS.
 		void getCurrent().then((urls) => {
-			for (const url of urls ?? []) void handleDeepUrl(url);
+			for (const url of urls ?? []) void handleDeepUrl(url).catch(() => {});
 		}).catch(() => {});
 		const unlisten = onOpenUrl(async (urls) => {
-			for (const url of urls) await handleDeepUrl(url);
+			for (const url of urls) {
+				try {
+					await handleDeepUrl(url);
+				} catch {
+					/* one bad link must not abort the rest of the batch */
+				}
+			}
 		});
 
 		return () => {
