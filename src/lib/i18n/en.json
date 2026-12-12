@@ -573,6 +573,10 @@
 		"queued": "Queued for download",
 		"close": "Close"
 	},
+	"toasts": {
+		"label": "Notifications",
+		"closeWithMessage": "Close notification: {message}"
+	},
 	"time": {
 		"justNow": "just now",
 		"minutesAgo": "{n}m ago",
