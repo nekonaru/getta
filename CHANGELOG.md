@@ -3,6 +3,20 @@
 All notable changes to Getta are documented here and in `CHANGELOG.id.md`.
 Newest version on top.
 
+## v1.3.1
+
+Accessibility and polish fixes for focus visibility, localized labels, and light-theme contrast.
+
+## Improvements
+
+- **Dependency hygiene.** The locked serde and pin-project-lite versions moved off yanked releases, and error toasts now share one formatting path.
+
+## Bug fixes
+
+- **Invisible keyboard focus.** The Home URL bar, the follow form, and the command palette search now show a focus ring when their field has keyboard focus.
+- **Hardcoded English labels.** Landmark, group, dialog, and button labels that stayed English in the Indonesian UI are now localized.
+- **Light-theme contrast.** Muted and semantic text on light surfaces now meets the 4.5:1 contrast threshold.
+
 ## v1.3.0
 
 Toast polish: animated exits, complete success and warning states, screen-reader announcements, and a browsable notification history.
