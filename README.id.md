@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="https://raw.githubusercontent.com/nekonaru/getta/main/assets/logo/getta-app-icon.svg" alt="Getta" width="120" />
+  <img src="assets/logo/getta-app-icon.svg" alt="Getta" width="120" />
   <h1>Getta: Setiap tautan, terkirim.</h1>
   <p><b>Tempel tautan. Getta menyimpan video, audio, gambar, atau file langsung ke foldermu.<br/>Gratis, open source, tanpa akun, tanpa terminal.</b></p>
   <a href="https://github.com/nekonaru/getta/releases/latest"><img src="https://img.shields.io/github/v/release/nekonaru/getta?style=flat-square&color=00C896" alt="Rilis terbaru" /></a>
@@ -14,7 +14,7 @@
 [English](README.md) | **Bahasa Indonesia**
 
 > [!NOTE]
-> Getta masih rilis awal. Unduhan inti sudah jalan hari ini. Extractor native, torrent, kursus, dan Telegram ada di roadmap di bawah, belum ada di build ini.
+> Unduhan inti sudah jalan hari ini. Extractor native, torrent, kursus, dan Telegram ada di roadmap di bawah, belum ada di build ini.
 
 ---
 
@@ -33,6 +33,7 @@
 - [Continuous Integration](#continuous-integration)
 - [Roadmap](#roadmap)
 - [FAQ](#faq)
+- [Dukungan](#dukungan)
 - [Penulis](#penulis)
 - [Lisensi](#lisensi)
 
@@ -40,7 +41,7 @@
 
 ## Tentang
 
-Getta adalah aplikasi gratis dan open source untuk mengambil media dan file dari seluruh web. Kamu tempel tautan, Getta menunjukkan apa yang ditemukannya, dan file langsung tersimpan di foldermu. Unduhan berjalan secara lokal lewat [yt-dlp](https://github.com/yt-dlp/yt-dlp) dan [FFmpeg](https://ffmpeg.org/). Tanpa akun, tanpa telemetri soal apa yang kamu unduh, tanpa terminal.
+Getta adalah aplikasi gratis dan open source untuk mengambil media dan file dari seluruh web. Kamu tempel tautan, Getta menunjukkan apa yang ditemukannya, dan file langsung tersimpan di foldermu. Unduhan berjalan secara lokal lewat [yt-dlp](https://github.com/yt-dlp/yt-dlp) dan [FFmpeg](https://ffmpeg.org/), plus downloader bawaan untuk file biasa. Tanpa akun, tanpa telemetri soal apa yang kamu unduh, tanpa terminal.
 
 Getta adalah implementasi asli di bawah lisensi MIT.
 
@@ -60,6 +61,8 @@ Getta adalah implementasi asli di bawah lisensi MIT.
 | **Mode** | Video + audio, audio saja (m4a), video saja, atau subtitle saja |
 | **Banyak tautan** | Tempel banyak link sekaligus: Getta mengantrekan semuanya |
 | **Ikuti channel** | Ikuti channel publik mana pun; Getta mendeteksi unggahan baru dan mengantrekannya. Opsional: auto-unduh latar |
+| **Feed RSS** | Antrekan entri feed baru secara otomatis dengan daftar sudah dilihat lokal |
+| **Monitor clipboard** | Enqueue otomatis opsional saat link baru muncul di clipboard |
 | **Aturan unduhan** | Rute link ke folder berdasarkan pola, yang pertama cocok menang |
 | **Profil situs** | Aturan per link juga menimpa kualitas dan mode, misalnya audio saja dari satu situs |
 | **Unduhan langsung native** | File http(s) biasa mengalir dengan resume dan batas kecepatan per item, tanpa yt-dlp |
@@ -67,7 +70,7 @@ Getta adalah implementasi asli di bawah lisensi MIT.
 | **Preset** | Simpan kualitas, mode, folder, dan kecepatan sebagai konfigurasi yang bisa dipakai ulang |
 | **Checksum** | Verifikasi SHA-256 opsional sebelum unduhan ditandai selesai |
 | **Unduhan terjadwal** | Pilih waktu mulai di Beranda; item menunggu di antrean dan bisa dimulai lebih awal |
-| **Impor link dari file** | Baca file teks UTF-8 berisi link dan antrekan hingga 500 sekaligus |
+| **Impor link dari file** | Baca file teks UTF-8, JSON, atau HTML dan antrekan hingga 500 link unik sekaligus |
 | **Pola nama file** | Template field yt-dlp dengan default yang aman, misalnya `%(title).200s [%(id)s].%(ext)s` |
 
 ### Antrean yang bisa diandalkan
@@ -99,6 +102,7 @@ Getta adalah implementasi asli di bawah lisensi MIT.
 | **Global hotkey** | Ctrl/Cmd+Shift+D mengambil dari clipboard dari mana pun |
 | **Unduh dari tray** | Klik kanan ikon tray untuk mengunduh dari clipboard tanpa membuka jendela |
 | **Deep link** | `getta://<url>` membuka Getta dan mengantrekan tautannya |
+| **CLI dan API lokal** | Antrekan link dari instance kedua atau server loopback yang diautentikasi |
 | **Onboarding** | Wizard peluncuran pertama: bahasa, tema, pasang mesin, pilih folder tujuan |
 
 ### Nyaman dipakai
@@ -112,14 +116,17 @@ Getta adalah implementasi asli di bawah lisensi MIT.
 | **Autostart** | Opsi menjalankan Getta saat sistem menyala di Pengaturan |
 | **Tutup ke tray** | Opsi: tutup menyembunyikan ke tray alih-alih keluar; buka lagi lewat ikon tray |
 | **Pemulihan terputus** | Crash atau kill saat mengunduh? Saat dibuka ditawarkan lanjut dari file `.part` |
+| **Mode aman** | Otomasi mematikan diri setelah kegagalan berulang sampai direset |
+| **Undo dan penjaga disk** | Batalkan penghapusan pustaka dan jeda unduhan baru saat ruang disk menipis |
 | **Urutan antrean manual** | Pindahkan item menunggu naik/turun dengan tombol atau tarik grip; scheduler menjalankannya sesuai urutanmu |
+| **Edit antrean massal** | Terapkan prioritas dan grup ke beberapa baris terpilih dalam satu aksi |
 | **Tanpa akun, tanpa telemetri** | Getta tidak mengumpulkan apa pun soal apa yang kamu unduh |
-| **Mesin yang memasang dirinya** | Pemasangan yt-dlp dan FFmpeg terverifikasi dengan pengecekan SHA-256 |
+| **Mesin yang memasang dirinya** | Pemasangan yt-dlp dan FFmpeg terkelola; yt-dlp diverifikasi SHA-256 sebelum dipakai |
 | **Auto-update** | Periksa dari About; Getta mengunduh dan memasang rilis bertanda tangan lalu restart. Di Linux hanya untuk AppImage |
 | **Bucket cookie** | File cookies.txt yang dipakai ulang per situs, dengan pemeriksaan integritas lokal, ganti nama, dan tempat sampah |
 | **Chapter markers** | Lompat ke bab di pemutar inline pustaka |
 | **Pindai duplikat** | Pindai duplikat SHA-256 di pustaka; menyimpan salinan pertama |
-| **Pemeriksaan mesin** | Getta memverifikasi yt-dlp dan FFmpeg bisa dijalankan saat aplikasi dibuka |
+| **Pemeriksaan mesin** | Getta memverifikasi yt-dlp saat aplikasi dibuka dan memperingatkan jika tidak jalan; status FFmpeg tampil di Pengaturan |
 
 ---
 
@@ -240,7 +247,7 @@ Getta menyimpan datanya di satu folder:
 | macOS | `~/Library/Application Support/getta` |
 | Linux | `~/.local/share/getta` |
 
-Di dalamnya: `settings.json` (tulis atomik), `history.json` (200 entri terakhir), `bin/` (yt-dlp dan FFmpeg terkelola). Set `GETTA_DATA_DIR` untuk mengganti lokasinya.
+Di dalamnya: `settings.json`, `history.json` (200 entri terakhir), `follows.json`, `recovery.json`, `audit.jsonl`, `profiles/`, `download-archive.txt` (opsional), dan `bin/` (yt-dlp dan FFmpeg terkelola). Empat berkas state JSON ditulis secara atomik; log audit ditambahkan di akhir dan arsip unduhan opsional dikelola yt-dlp. Set `GETTA_DATA_DIR` untuk mengganti lokasinya.
 
 Pengaturan ada di dalam aplikasi: folder output dan pola nama file, konkurensi, batas kecepatan, path mesin, cookies, dan proxy.
 
@@ -251,7 +258,7 @@ Pengaturan ada di dalam aplikasi: folder output dan pola nama file, konkurensi, 
 ```
 getta/
 ├── src/                    # Frontend SvelteKit (Svelte 5)
-│   ├── routes/             # Beranda, Antrean, Pustaka, Alat, Pengaturan
+│   ├── routes/             # Beranda, Antrean, Ikutan, Pustaka, Alat, Pengaturan, Tentang, Dukungan
 │   ├── lib/                # Jembatan API, stores, i18n (en/id), format
 │   └── app.css             # token desain dan gaya dasar
 ├── src-tauri/              # Backend Rust (Tauri 2)
@@ -275,7 +282,7 @@ getta/
 
 ### Merilis
 
-1. Naikkan `version` di `package.json`, `src-tauri/Cargo.toml`, dan `src-tauri/tauri.conf.json` di commit yang sama.
+1. Naikkan `version` di `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, dan `src-tauri/tauri.conf.json` di commit yang sama. Jaga versi minor Tauri JavaScript dan Rust tetap selaras; `npm test` menjaganya.
 2. Perbarui `CHANGELOG.md` dan `CHANGELOG.id.md`.
 3. Push tag `vX.Y.Z`. CI membangun dan melampirkan installer ke release GitHub.
 
@@ -298,7 +305,7 @@ npm test
 
 ## Keamanan
 
-Getta mengunduh mesin unduhannya dari penerbit resminya dan memverifikasi SHA-256 yt-dlp terhadap file sums upstream sebelum memasang; pemasangan ditolak ketika verifikasi gagal. Pengaturan dan riwayat ditulis secara atomik, dan file korup dikarantina lalu di-reset, bukan dihapus membabi buta. Tidak ada telemetri dan tidak ada akun; satu-satunya panggilan jaringan menuju situs yang kamu unduh dan penerbit mesin saat kamu memasang atau memperbarui. Lihat [`SECURITY.md`](SECURITY.md) untuk cara melaporkan celah keamanan.
+Getta mengunduh mesin unduhannya dari penerbit resminya dan memverifikasi SHA-256 yt-dlp terhadap file sums upstream sebelum memasang; pemasangan ditolak ketika verifikasi gagal. Pengaturan, riwayat, follow, dan recovery ditulis secara atomik dengan sync berkas sebelum rename; berkas korup disimpan sebagai `.bad`, record daftar yang valid diselamatkan, dan pengaturan korup kembali ke default. Tidak ada telemetri dan tidak ada akun; satu-satunya panggilan jaringan menuju situs yang kamu unduh dan penerbit mesin saat kamu memasang atau memperbarui. Lihat [`SECURITY.md`](SECURITY.md) untuk cara melaporkan celah keamanan.
 
 ---
 
@@ -313,7 +320,7 @@ Getta mengunduh mesin unduhannya dari penerbit resminya dan memverifikasi SHA-25
 
 ## Roadmap
 
-Direncanakan, belum dirilis: extractor native untuk platform-platform besar (lebih cepat, paham cookies), dukungan bittorrent, pengunduh kursus, integrasi Telegram, mode command-line. Tidak ada yang dijamin sebelum tag rilis terbit.
+Direncanakan, belum dirilis: extractor native untuk platform-platform besar (lebih cepat, paham cookies), dukungan bittorrent, pengunduh kursus, dan integrasi Telegram. Tidak ada yang dijamin sebelum tag rilis terbit.
 
 ---
 
