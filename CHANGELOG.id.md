@@ -3,6 +3,20 @@
 Semua perubahan penting Getta didokumentasikan di sini dan di `CHANGELOG.md`.
 Versi terbaru di atas.
 
+## v1.3.1
+
+Perbaikan aksesibilitas dan penyempurnaan untuk visibilitas fokus, label terlokalisasi, dan kontras tema terang.
+
+## Peningkatan
+
+- **Kebersihan dependensi.** Versi serde dan pin-project-lite yang terkunci berpindah dari rilis yanked, dan toast error kini memakai satu jalur format.
+
+## Perbaikan bug
+
+- **Fokus keyboard tak terlihat.** URL bar Home, form follow, dan pencarian command palette kini menampilkan ring fokus saat fieldnya menerima fokus keyboard.
+- **Label Inggris hardcoded.** Label landmark, grup, dialog, dan tombol yang tetap berbahasa Inggris di UI Indonesia kini terlokalisasi.
+- **Kontras tema terang.** Teks muted dan semantik di permukaan terang kini memenuhi ambang kontras 4.5:1.
+
 ## v1.3.0
 
 Penyempurnaan toast: animasi keluar, status success dan warning yang lengkap, pengumuman screen reader, dan riwayat notifikasi yang bisa dibuka.
