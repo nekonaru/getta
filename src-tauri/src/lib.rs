@@ -38,8 +38,8 @@ pub struct AppState {
     pub allowed_assets: Mutex<std::collections::HashSet<String>>,
 }
 
-/// Run both engines and report whether they work. Called once at launch;
-/// the UI shows a banner when something is broken.
+/// Run yt-dlp (required) and FFmpeg (optional). Called once at launch; the
+/// UI shows a banner only when yt-dlp is broken.
 fn engine_ok(app: &tauri::AppHandle) -> bool {
     let Some(state) = app.try_state::<AppState>() else {
         return true;
@@ -64,7 +64,10 @@ fn engine_ok(app: &tauri::AppHandle) -> bool {
     let ffmpeg_ok = ytdlp::locate_ffmpeg(settings.ffmpeg_path.as_deref(), &data_dir)
         .map(|p| check(&p, "-version"))
         .unwrap_or(false);
-    ytdlp_ok && ffmpeg_ok
+    if !ffmpeg_ok {
+        tracing::warn!("FFmpeg unavailable; yt-dlp progressive formats still work");
+    }
+    ytdlp_ok
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
