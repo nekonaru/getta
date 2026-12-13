@@ -102,6 +102,30 @@ describe("Toaster", () => {
 		expect(toastStore.items).toHaveLength(1);
 	});
 
+	it("announces via ariaNotify when the platform supports it", async () => {
+		const notify = vi.fn();
+		Object.defineProperty(Element.prototype, "ariaNotify", {
+			configurable: true,
+			value: notify,
+		});
+		try {
+			toastStore.push("Boom happened", "error");
+			render(Toaster);
+			await vi.waitFor(() => {
+				expect(notify).toHaveBeenCalledWith("Boom happened", { priority: "high" });
+			});
+			// The live role is suppressed because ariaNotify takes over.
+			expect(screen.queryByRole("alert")).toBeNull();
+			expect(screen.getByText("Boom happened")).toBeTruthy();
+			toastStore.push("Saved fine", "success");
+			await vi.waitFor(() => {
+				expect(notify).toHaveBeenCalledWith("Saved fine", { priority: "normal" });
+			});
+		} finally {
+			delete (Element.prototype as unknown as Record<string, unknown>).ariaNotify;
+		}
+	});
+
 	it("Escape on a focused close button dismisses it and moves focus to the next toast", async () => {
 		toastStore.push("First toast", "success");
 		toastStore.push("Second toast", "success");
