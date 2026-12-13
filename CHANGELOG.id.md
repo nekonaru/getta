@@ -3,6 +3,20 @@
 Semua perubahan penting Getta didokumentasikan di sini dan di `CHANGELOG.md`.
 Versi terbaru di atas.
 
+## v1.2.6
+
+Dependensi terkini dan penanganan berkas lokal yang lebih lancar untuk fitur yang sudah ada.
+
+## Peningkatan
+
+- **Dependensi terkini.** Svelte, SvelteKit, Tauri API, plugin Vite, Vitest, sha2, zip, dan entri lock transitif anyhow kini mutakhir.
+- **Batas berkas async.** Riwayat, follow, ekspor, pemeriksaan kesehatan, cadangan, dan daftar profil tidak lagi memblokir worker async dengan IO berkas sinkron.
+- **Cadangan antrean lengkap.** Checksum yang diharapkan, ID preset, mode unduhan langsung, dan template nama file kini bertahan saat ekspor dan impor antrean.
+
+## Perbaikan bug
+
+- **Segarkan antrean setelah cek follow.** Pemeriksaan follow dan pemulihan recovery kini menyegarkan antrean yang terlihat alih-alih bergantung pada pemuatan awal satu kali.
+
 ## v1.2.5
 
 Penyempurnaan fitur yang sudah ada untuk unduhan native yang lebih lancar dan layar Pengaturan yang lebih bersih.

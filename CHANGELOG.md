@@ -3,6 +3,20 @@
 All notable changes to Getta are documented here and in `CHANGELOG.id.md`.
 Newest version on top.
 
+## v1.2.6
+
+Current dependencies and smoother local file handling for existing features.
+
+## Improvements
+
+- **Current dependencies.** Svelte, SvelteKit, Tauri API, Vite plugin, Vitest, sha2, zip, and the transitive anyhow lock entry are up to date.
+- **Async file boundaries.** History, follows, exports, health checks, backups, and profile listing no longer block async workers with synchronous file IO.
+- **Complete queue backups.** Expected checksums, preset IDs, direct-download mode, and filename templates now survive queue export and import.
+
+## Bug fixes
+
+- **Queue refresh after follow checks.** Follow checks and recovery restore now refresh the visible queue instead of relying on one-time startup loading.
+
 ## v1.2.5
 
 Existing-feature polish for smoother native downloads and a cleaner Settings screen.
