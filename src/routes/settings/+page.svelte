@@ -682,7 +682,7 @@
 									<option value="mute">{t("home.modeMute")}</option>
 									<option value="subs">{t("home.modeSubs")}</option>
 								</select>
-								<button class="btn-icon danger" title={t("settings.removeRule")} onclick={() => removePreset(preset.id)}><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+								<button class="btn-icon danger" title={t("settings.removePreset")} aria-label={t("settings.removePreset")} onclick={() => removePreset(preset.id)}><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
 							</div>
 						{/each}
 					</section>

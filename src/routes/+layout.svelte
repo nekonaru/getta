@@ -172,7 +172,7 @@
 			</span>
 		</a>
 
-		<nav aria-label="Main">
+		<nav aria-label={t("layout.mainNav")}>
 			{#each nav as item (item.href)}
 				<a class="nav-item" href={item.href} aria-current={page.url.pathname === item.href ? "page" : undefined}>
 					<span class="nav-index">{item.index}</span>
@@ -202,7 +202,7 @@
 		{@render children()}
 	</main>
 
-	<nav class="bottom-bar" aria-label="Main">
+	<nav class="bottom-bar" aria-label={t("layout.mainNav")}>
 		{#each nav as item (item.href)}
 			<a class="nav-item" href={item.href} aria-current={page.url.pathname === item.href ? "page" : undefined} aria-label={t(`nav.${item.key}`)}>
 				<span class="nav-label">{t(`nav.${item.key}`)}</span>

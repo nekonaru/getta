@@ -103,7 +103,7 @@
 <svelte:window onkeydown={(e) => { if (e.key === "Escape" && show && !installBusy && modalStore.isTop("onboarding")) void skip(); }} />
 
 {#if show}
-	<div bind:this={dialogEl} class="veil" role="dialog" aria-modal="true" aria-label="Getta setup" tabindex="-1">
+	<div bind:this={dialogEl} class="veil" role="dialog" aria-modal="true" aria-label={t("onboarding.dialogLabel")} tabindex="-1">
 		<div class="modal onboarding">
 			<div class="dots" aria-hidden="true">
 				{#each [1, 2, 3] as dot (dot)}

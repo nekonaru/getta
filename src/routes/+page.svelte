@@ -443,7 +443,7 @@
 								{/each}
 							</ul>
 							<div class="mode-row">
-								<div class="segmented" role="group" aria-label="Mode">
+								<div class="segmented" role="group" aria-label={t("home.modeLabel")}>
 									<button aria-pressed={mode === "auto"} onclick={() => (mode = "auto")}>{t("home.modeAuto")}</button>
 									<button aria-pressed={mode === "audio"} onclick={() => (mode = "audio")}>{t("home.modeAudio")}</button>
 									<button aria-pressed={mode === "mute"} onclick={() => (mode = "mute")}>{t("home.modeMute")}</button>
@@ -455,14 +455,14 @@
 							</div>
 						</div>
 					{:else}
-						<div class="quality-row" role="group" aria-label="Quality">
+						<div class="quality-row" role="group" aria-label={t("home.qualityLabel")}>
 							{#each qualityOptions as q (q.label)}
 								<button class="pill pill-btn" class:active={quality === (q.height ? String(q.height) : "best")} onclick={() => (quality = q.height ? String(q.height) : "best")}>{q.label}</button>
 							{/each}
 						</div>
 
 						<div class="mode-row">
-							<div class="segmented" role="group" aria-label="Mode">
+							<div class="segmented" role="group" aria-label={t("home.modeLabel")}>
 								<button aria-pressed={mode === "auto"} onclick={() => (mode = "auto")}>{t("home.modeAuto")}</button>
 								<button aria-pressed={mode === "audio"} onclick={() => (mode = "audio")}>{t("home.modeAudio")}</button>
 								<button aria-pressed={mode === "mute"} onclick={() => (mode = "mute")}>{t("home.modeMute")}</button>
