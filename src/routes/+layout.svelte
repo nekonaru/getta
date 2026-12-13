@@ -85,7 +85,7 @@
 			for (const verb of verbs) {
 				const action = verb === "pause" ? api.pauseAll() : api.resumeAll();
 				void action.then(() => downloadsStore.refresh()).catch((e) => {
-					toastStore.push(e instanceof Error ? e.message : String(e), "error");
+					toastStore.pushError(e);
 				});
 			}
 		}).catch(() => {});
@@ -131,7 +131,7 @@
 		});
 		const handleCli = (action: () => Promise<void>) => {
 			void action().then(() => downloadsStore.refresh()).catch((e) => {
-				toastStore.push(e instanceof Error ? e.message : String(e), "error");
+				toastStore.pushError(e);
 			});
 		};
 		const unlistenCliPause = listen("cli-pause", () => handleCli(api.pauseAll));

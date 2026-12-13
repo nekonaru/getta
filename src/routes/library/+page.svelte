@@ -90,7 +90,7 @@
 				}
 			}
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 
@@ -102,7 +102,7 @@
 			renameOpen = false;
 			entries = await api.historyList();
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 
@@ -114,7 +114,7 @@
 			await api.exportLibraryHtml(path);
 			toastStore.push(t("library.htmlExported"), "success");
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 
@@ -122,7 +122,7 @@
 		try {
 			entries = (await api.historyList()).filter((e) => e.success && e.file_path);
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	});
 
@@ -180,7 +180,7 @@
 		try {
 			await api.revealInFolder(entry.file_path);
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 
@@ -189,7 +189,7 @@
 			await api.setClipboardText(entry.url);
 			toastStore.push(t("library.copied"), "success");
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 
@@ -207,7 +207,7 @@
 			active = null;
 			await goto("/queue");
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 
@@ -219,7 +219,7 @@
 			if (active?.id === entry.id) active = null;
 			toastStore.push(t("library.removed"), "success");
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 
@@ -255,7 +255,7 @@
 				toastStore.push(t("library.duplicatesFound", { count: dupTotal }), "warning");
 			}
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 
@@ -276,7 +276,7 @@
 			if (active && ids.includes(active.id)) active = null;
 			toastStore.push(t("library.duplicatesRemoved"), "success");
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 
@@ -324,7 +324,7 @@
 			undoEntries = [];
 			toastStore.push(t("library.undoDone", { count: rows.length }), "success");
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 
@@ -353,7 +353,7 @@
 			dupGroups = [];
 			toastStore.push(t("library.duplicatesDeleted", { count: removedIds.length }), "success");
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 

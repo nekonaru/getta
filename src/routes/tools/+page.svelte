@@ -161,7 +161,7 @@
 				toolsState[tool].progress = 0;
 			}
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 
@@ -172,7 +172,7 @@
 				paramValues[tool][key] = picked;
 			}
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 
@@ -200,7 +200,7 @@
 		try {
 			await api.revealInFolder(path);
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 </script>

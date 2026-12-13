@@ -38,7 +38,7 @@
 		try {
 			await api.moveItemTo(id, index);
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 		dragId = null;
 		dropIndex = null;
@@ -49,7 +49,7 @@
 			await api.setClipboardText(url);
 			toastStore.push(t("queue.urlCopied"), "success");
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 
@@ -67,13 +67,13 @@
 			batchIds = new Set();
 			await downloadsStore.refresh();
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 
 	function runAction(action: () => Promise<unknown>): void {
 		void action().catch((e) => {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		});
 	}
 
@@ -83,7 +83,7 @@
 			toastStore.push(t("queue.retryAllDone", { count }), "success");
 			void downloadsStore.refresh();
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 
@@ -193,7 +193,7 @@
 		try {
 			await api.revealInFolder(path);
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 
@@ -201,7 +201,7 @@
 		try {
 			await api.removeDownload(item.id, deleteFile);
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 
@@ -215,7 +215,7 @@
 		try {
 			await api.clearFinished();
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 
@@ -230,7 +230,7 @@
 			await api.exportQueue(path);
 			toastStore.push(t("queue.queueExported"), "success");
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 
@@ -247,7 +247,7 @@
 			toastStore.push(t("queue.queueImported", { count }), "success");
 			void downloadsStore.refresh();
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 
@@ -270,7 +270,7 @@
 			}
 			toastStore.push(t("queue.exportCsvDone"), "success");
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 
@@ -280,7 +280,7 @@
 			await api.historyClear();
 			await downloadsStore.loadHistory(true);
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 
@@ -296,7 +296,7 @@
 			});
 			tab = "queue";
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 

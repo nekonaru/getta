@@ -81,7 +81,7 @@
 			await settingsStore.update({ autostart: next });
 			autostartEnabled = next;
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 
@@ -99,7 +99,7 @@
 			await settingsStore.update(p);
 			return true;
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 			return false;
 		} finally {
 			endPatch();
@@ -123,7 +123,7 @@
 				await patch({ output_dir: picked });
 			}
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 
@@ -138,7 +138,7 @@
 				await patch({ cookie_file: picked });
 			}
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 
@@ -168,7 +168,7 @@
 			const picked = await open({ directory: true, multiple: false });
 			if (typeof picked === "string" && picked) patchRule(id, { dir: picked });
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 
@@ -193,7 +193,7 @@
 				cookie_buckets: [...(current?.cookie_buckets ?? []), bucket]
 			}));
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 
@@ -265,7 +265,7 @@
 				);
 			}
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 
@@ -275,7 +275,7 @@
 			await api.engineInstall(name);
 			await refreshEngine();
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		} finally {
 			installBusy = null;
 		}
@@ -339,7 +339,7 @@
 			await api.createBackup(path);
 			toastStore.push(t("settings.backupDone"), "success");
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 
@@ -352,7 +352,7 @@
 			toastStore.push(t("settings.restoreDone", { count }), "success");
 			await settingsStore.load();
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 
@@ -375,7 +375,7 @@
 		try {
 			profiles = await api.listProfiles();
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 
@@ -386,7 +386,7 @@
 			await refreshProfiles();
 			toastStore.push(t("settings.profileSaved"), "success");
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 
@@ -396,7 +396,7 @@
 			await settingsStore.load();
 			toastStore.push(t("settings.profileLoaded", { name }), "success");
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 
@@ -404,7 +404,7 @@
 		try {
 			auditLines = await api.readAudit();
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 
@@ -726,7 +726,7 @@
 							<span class="switch-label">{t("settings.safeMode")}</span>
 							<button disabled={patching} class="switch" role="switch" aria-checked={settings.safe_mode} aria-label={t("settings.safeMode")} onclick={() => patch({ safe_mode: !settings.safe_mode })}></button>
 							{#if settings.automation_errors > 0}<span class="muted">({settings.automation_errors})</span>{/if}
-							{#if settings.safe_mode}<button class="btn btn-sm" onclick={async () => { try { await api.resetSafeMode(); await settingsStore.load(); } catch (e) { toastStore.push(e instanceof Error ? e.message : String(e), "error"); } }}>{t("settings.resetSafeMode")}</button>{/if}
+							{#if settings.safe_mode}<button class="btn btn-sm" onclick={async () => { try { await api.resetSafeMode(); await settingsStore.load(); } catch (e) { toastStore.pushError(e); } }}>{t("settings.resetSafeMode")}</button>{/if}
 						</div>
 						<div class="row">
 							<label class="field-label">{t("settings.postAction")}<select class="input" value={settings.post_action} onchange={(e) => patch({ post_action: e.currentTarget.value })}>

@@ -118,7 +118,7 @@
 			toastStore.push(t("home.batchImported", { count }), "success");
 			await goto("/queue");
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 
@@ -135,7 +135,7 @@
 			toastStore.push(t("home.imported", { count }), "success");
 			await goto("/queue");
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 
@@ -252,7 +252,7 @@
 					...extraOptions()
 				});
 			} catch (e) {
-				toastStore.push(e instanceof Error ? e.message : String(e), "error");
+				toastStore.pushError(e);
 			}
 		}
 		url = "";
@@ -266,7 +266,7 @@
 			await api.engineInstall("ytdlp");
 			engine = await api.engineStatus();
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		} finally {
 			engineInstalling = false;
 		}

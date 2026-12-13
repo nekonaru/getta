@@ -62,7 +62,7 @@
 				try {
 					await api.engineInstall(job);
 				} catch (e) {
-					toastStore.push(e instanceof Error ? e.message : String(e), "error");
+					toastStore.pushError(e);
 				}
 			}
 			await refreshEngine();
@@ -79,7 +79,7 @@
 				await settingsStore.update({ output_dir: picked });
 			}
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 
@@ -87,7 +87,7 @@
 		try {
 			await settingsStore.update({ onboarding_completed: true });
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 
