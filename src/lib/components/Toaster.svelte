@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { tick } from "svelte";
+	import { onMount, tick } from "svelte";
+	import { fly, fade } from "svelte/transition";
+	import { flip } from "svelte/animate";
 	import { toastStore, type Toast } from "#lib/stores/toast.svelte";
 	import { t } from "#lib/i18n.svelte";
 
@@ -22,6 +24,17 @@
 	let focusedToastId = $state<number | null>(null);
 	let lastOutsideFocus: HTMLElement | null = null;
 	let prevIds: number[] = [];
+	let reduceMotion = $state(false);
+
+	onMount(() => {
+		const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+		const update = () => {
+			reduceMotion = query.matches;
+		};
+		update();
+		query.addEventListener("change", update);
+		return () => query.removeEventListener("change", update);
+	});
 
 	function rememberFocus(event: FocusEvent) {
 		const target = event.target;
@@ -32,8 +45,14 @@
 
 	function restoreFocus(index: number) {
 		void tick().then(() => {
-			const remaining = regionEl?.querySelectorAll<HTMLElement>("[data-toast-close]");
-			const target = remaining?.[index] ?? remaining?.[index - 1];
+			// During the outro transition a leaving toast is still in the
+			// DOM, so only consider close buttons of toasts still in the store.
+			const buttons = [
+				...(regionEl?.querySelectorAll<HTMLElement>("[data-toast-close]") ?? []),
+			].filter((el) =>
+				toastStore.items.some((item) => item.id === Number(el.dataset.toastClose)),
+			);
+			const target = buttons[index] ?? buttons[index - 1];
 			if (target) {
 				target.focus();
 			} else if (lastOutsideFocus?.isConnected) {
@@ -103,6 +122,9 @@
 		<div
 			class="toast {toast.kind}"
 			role={toast.kind === "error" ? "alert" : "status"}
+			in:fly={{ y: 12, opacity: 0, duration: reduceMotion ? 0 : 200 }}
+			out:fade={{ duration: reduceMotion ? 0 : 150 }}
+			animate:flip={{ duration: reduceMotion ? 0 : 200 }}
 			onmouseenter={() => toastStore.pause(toast.id, "hover")}
 			onmouseleave={() => toastStore.resume(toast.id, "hover")}
 			onfocusin={(event) => onToastFocusIn(toast, event)}

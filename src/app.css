@@ -124,17 +124,6 @@ body {
 	}
 }
 
-@keyframes toast-in {
-	from {
-		opacity: 0;
-		transform: translateY(16px) scale(0.96);
-	}
-	to {
-		opacity: 1;
-		transform: translateY(0) scale(1);
-	}
-}
-
 @keyframes dot-pulse {
 	0%,
 	100% {
@@ -920,6 +909,9 @@ select.input {
 	flex-direction: column;
 	gap: 8px;
 	width: min(460px, calc(100vw - 32px));
+	max-height: calc(100dvh - 36px);
+	overflow-y: auto;
+	justify-content: flex-end;
 }
 
 .toast {
@@ -933,7 +925,8 @@ select.input {
 	line-height: 1.45;
 	border-radius: var(--r-sm);
 	box-shadow: var(--shadow);
-	animation: toast-in 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+	max-height: min(40dvh, 20rem);
+	overflow-y: auto;
 }
 
 .toast.error {
@@ -1006,12 +999,6 @@ select.input {
 .toast-close-icon svg {
 	width: 14px;
 	height: 14px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.toast {
-		animation: none;
-	}
 }
 
 /* ---------- empty state ---------- */
