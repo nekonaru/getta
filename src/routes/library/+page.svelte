@@ -4,7 +4,7 @@
 	import { goto } from "$app/navigation";
 	import { api, type ChapterMarker, type HistoryEntry } from "#lib/api";
 	import { toastStore } from "#lib/stores/toast.svelte";
-	import { t } from "#lib/i18n.svelte";
+	import { i18n, t } from "#lib/i18n.svelte";
 	import { formatBytes, formatRelativeTime, formatDuration } from "#lib/format";
 	import { trapTabKeydown } from "#lib/focus-trap";
 
@@ -474,7 +474,7 @@
 							</span>
 							<span class="media-meta">
 								<span class="media-title" title={entry.title}>{entry.title}</span>
-								<span class="media-sub mono">{entry.platform}{entry.file_size_bytes ? ` · ${formatBytes(entry.file_size_bytes)}` : ""}{entry.completed_at ? ` · ${formatRelativeTime(entry.completed_at, relativeLabels())}` : ""}</span>
+								<span class="media-sub mono">{entry.platform}{entry.file_size_bytes ? ` · ${formatBytes(entry.file_size_bytes)}` : ""}{entry.completed_at ? ` · ${formatRelativeTime(entry.completed_at, relativeLabels(), i18n.locale === "id" ? "id-ID" : "en-US")}` : ""}</span>
 							</span>
 						</button>
 					</li>
@@ -550,7 +550,7 @@
 					<span class="mono media-path">{active.file_path}</span>
 					<div class="media-facts">
 						{#if active.file_size_bytes}<span class="pill mono">{formatBytes(active.file_size_bytes)}</span>{/if}
-						<span class="pill mono" title={new Date(active.completed_at * 1000).toISOString()}>{formatRelativeTime(active.completed_at, relativeLabels())}</span>
+						<span class="pill mono" title={new Date(active.completed_at * 1000).toISOString()}>{formatRelativeTime(active.completed_at, relativeLabels(), i18n.locale === "id" ? "id-ID" : "en-US")}</span>
 					</div>
 				</div>
 				<div class="media-modal-actions">
