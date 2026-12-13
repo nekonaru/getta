@@ -3,6 +3,16 @@
 All notable changes to Getta are documented here and in `CHANGELOG.id.md`.
 Newest version on top.
 
+## v1.3.2
+
+Accessibility fixes for dialog focus containment and reduced-motion handling, plus remaining localization leftovers.
+
+## Bug fixes
+
+- **Dialog focus containment.** Onboarding and recovery dialogs now keep Tab cycling inside them, matching the palette and library dialogs.
+- **Reduced-motion consistency.** The OS reduced-motion preference now stills CSS animations too, and the in-app setting now stills toast transitions.
+- **Unlocalized text and dates.** The SHA-256 placeholder is translated, and older timestamps now format dates in the app language.
+
 ## v1.3.1
 
 Accessibility and polish fixes for focus visibility, localized labels, and light-theme contrast.
