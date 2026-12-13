@@ -13,6 +13,9 @@
     "url": "https://github.com/nekonaru/getta.git"
   },
   "homepage": "https://github.com/nekonaru/getta",
+  "bugs": {
+    "url": "https://github.com/nekonaru/getta/issues"
+  },
   "scripts": {
     "dev": "vite dev --port 1420 --strictPort",
     "build": "svelte-kit sync && vite build",

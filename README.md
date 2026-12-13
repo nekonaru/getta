@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="https://raw.githubusercontent.com/nekonaru/getta/main/assets/logo/getta-app-icon.svg" alt="Getta" width="120" />
+  <img src="assets/logo/getta-app-icon.svg" alt="Getta" width="120" />
   <h1>Getta: Every link, delivered.</h1>
   <p><b>Paste a link. Getta saves the video, audio, image or file straight to your folder.<br/>Free, open source, no account, no terminal.</b></p>
   <a href="https://github.com/nekonaru/getta/releases/latest"><img src="https://img.shields.io/github/v/release/nekonaru/getta?style=flat-square&color=00C896" alt="Latest release" /></a>
@@ -14,7 +14,7 @@
 **English** | [Bahasa Indonesia](README.id.md)
 
 > [!NOTE]
-> Getta is an early release. Core downloads work today. Native extractors, torrents, courses and Telegram are on the roadmap below, not in this build.
+> Core downloads work today. Native extractors, torrents, courses and Telegram are on the roadmap below, not in this build.
 
 ---
 
@@ -33,6 +33,7 @@
 - [Continuous Integration](#continuous-integration)
 - [Roadmap](#roadmap)
 - [FAQ](#faq)
+- [Support](#support)
 - [Author](#author)
 - [License](#license)
 
@@ -40,7 +41,7 @@
 
 ## About
 
-Getta is a free, open source app for fetching media and files from across the web. You paste a link, Getta shows you what it found, and the file lands in your folder. Downloads run locally through [yt-dlp](https://github.com/yt-dlp/yt-dlp) and [FFmpeg](https://ffmpeg.org/). No account, no telemetry about what you fetch, no terminal.
+Getta is a free, open source app for fetching media and files from across the web. You paste a link, Getta shows you what it found, and the file lands in your folder. Downloads run locally through [yt-dlp](https://github.com/yt-dlp/yt-dlp) and [FFmpeg](https://ffmpeg.org/), plus a built-in downloader for plain files. No account, no telemetry about what you fetch, no terminal.
 
 Getta is an original implementation under the MIT license.
 
@@ -59,7 +60,6 @@ Getta is an original implementation under the MIT license.
 | **Playlist picker** | Playlists analyze with a checkbox list; download everything or only the entries you want |
 | **Modes** | Video + audio, audio only (m4a), video only, or subtitles only |
 | **Batch pastes** | Many links at once: Getta queues them all |
-| **Batch file import** | Read links from a text, JSON or HTML file and queue up to 500 |
 | **Channel following** | Follow any public channel; Getta spots new uploads and queues them. Optional background auto-download |
 | **RSS feeds** | Queue new feed entries automatically with a local seen list |
 | **Clipboard monitor** | Optional automatic enqueue when a new link appears on the clipboard |
@@ -70,7 +70,7 @@ Getta is an original implementation under the MIT license.
 | **Presets** | Save quality, mode, folder and speed as a reusable configuration |
 | **Checksum** | Optional SHA-256 verification before a download is marked complete |
 | **Scheduled downloads** | Pick a start time on Home; the item waits in the queue and can be released early |
-| **Import links from a file** | Read a UTF-8 text file of links and queue up to 500 at once |
+| **Import links from a file** | Read a UTF-8 text, JSON, or HTML file and queue up to 500 unique links at once |
 | **Filename template** | yt-dlp field template with live defaults, e.g. `%(title).200s [%(id)s].%(ext)s` |
 
 ### A queue that behaves
@@ -121,12 +121,12 @@ Getta is an original implementation under the MIT license.
 | **Manual queue order** | Move queued items up and down with buttons or by dragging a grip; the scheduler spawns them in your order |
 | **Bulk queue edits** | Apply priority and group to several selected rows in one action |
 | **No account, no telemetry** | Getta does not collect anything about what you download |
-| **Self-updating engine** | Optional verified install of yt-dlp and FFmpeg, with SHA-256 checking |
+| **Self-updating engine** | Optional managed install of yt-dlp and FFmpeg; yt-dlp is SHA-256 verified before use |
 | **Auto-update** | Check from About; Getta downloads and installs the signed release and relaunches. AppImage only on Linux |
 | **Cookie buckets** | Reusable per-site cookies.txt files with local integrity checks, rename and trash bin |
 | **Chapter markers** | Jump through chapters in the inline library player |
 | **Duplicate detector** | SHA-256 duplicate scan in the library; keeps the first copy |
-| **Engine self-check** | Getta verifies yt-dlp and FFmpeg run at launch and warns you when they do not |
+| **Engine self-check** | Getta verifies yt-dlp at launch and warns you when it does not run; FFmpeg status is shown in Settings |
 
 ---
 
@@ -247,7 +247,7 @@ Getta stores its data in one folder:
 | macOS | `~/Library/Application Support/getta` |
 | Linux | `~/.local/share/getta` |
 
-Inside it: `settings.json` (atomic write), `history.json` (last 200 entries), `bin/` (managed yt-dlp and FFmpeg). Set `GETTA_DATA_DIR` to override the location.
+Inside it: `settings.json`, `history.json` (last 200 entries), `follows.json`, `recovery.json`, `audit.jsonl`, `profiles/`, `download-archive.txt` (optional), and `bin/` (managed yt-dlp and FFmpeg). The four JSON state files are written atomically; the audit log is appended and the optional download archive is maintained by yt-dlp. Set `GETTA_DATA_DIR` to override the location.
 
 Settings live in **Settings** inside the app: output folder and file name template, concurrency, speed limit, engine paths, cookies and proxy.
 
@@ -258,7 +258,7 @@ Settings live in **Settings** inside the app: output folder and file name templa
 ```
 getta/
 ├── src/                    # SvelteKit frontend (Svelte 5)
-│   ├── routes/             # Home, Queue, Library, Tools, Settings, About
+│   ├── routes/             # Home, Queue, Follows, Library, Tools, Settings, About, Support
 │   ├── lib/                # API bridge, stores, i18n (en/id), formatting
 │   └── app.css             # design tokens and base styles
 ├── src-tauri/              # Rust backend (Tauri 2)
@@ -282,7 +282,7 @@ getta/
 
 ### Releasing
 
-1. Bump `version` in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json` in the same commit.
+1. Bump `version` in `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, and `src-tauri/tauri.conf.json` in the same commit. Keep the JavaScript and Rust Tauri minor versions aligned; `npm test` guards this.
 2. Update `CHANGELOG.md` and `CHANGELOG.id.md`.
 3. Push a `vX.Y.Z` tag. CI builds and attaches installers to the GitHub release.
 
@@ -305,7 +305,7 @@ npm test
 
 ## Security
 
-Getta downloads its engines from their official publishers and verifies yt-dlp's SHA-256 against the upstream sums file before installing; it refuses to install when verification fails. Settings and history are written atomically and a corrupt file is quarantined and reset rather than wiped blindly. There is no telemetry and no account; the only network calls go to the sites you download from and to the engine publishers when you install or update. See [`SECURITY.md`](SECURITY.md) for how to report a vulnerability.
+Getta downloads its engines from their official publishers and verifies yt-dlp's SHA-256 against the upstream sums file before installing; it refuses to install when verification fails. Settings, history, follows, and recovery are written atomically with a file sync before rename; corrupt files are kept as `.bad`, valid list records are salvaged, and corrupt settings reset to defaults. There is no telemetry and no account; the only network calls go to the sites you download from and to the engine publishers when you install or update. See [`SECURITY.md`](SECURITY.md) for how to report a vulnerability.
 
 ---
 
@@ -320,7 +320,7 @@ Getta downloads its engines from their official publishers and verifies yt-dlp's
 
 ## Roadmap
 
-Planned, not shipped: native extractors for the big platforms (faster, cookie-aware), bittorrent support, course downloaders, Telegram integration, a command-line mode. Nothing here is promised until a release tag ships it.
+Planned, not shipped: native extractors for the big platforms (faster, cookie-aware), bittorrent support, course downloaders, and Telegram integration. Nothing here is promised until a release tag ships it.
 
 ---
 
