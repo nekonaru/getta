@@ -580,7 +580,11 @@
 	},
 	"toasts": {
 		"label": "Notifications",
-		"closeWithMessage": "Close notification: {message}"
+		"closeWithMessage": "Close notification: {message}",
+		"kindInfo": "Info",
+		"kindSuccess": "Success",
+		"kindWarning": "Warning",
+		"kindError": "Error"
 	},
 	"time": {
 		"justNow": "just now",
