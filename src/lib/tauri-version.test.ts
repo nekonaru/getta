@@ -12,7 +12,7 @@ describe("Tauri package alignment", () => {
 		const jsVersion = packages["node_modules/@tauri-apps/api"]?.version;
 		expect(jsVersion).toBeTruthy();
 
-		const match = cargoLock.match(/\[\[package\]\]\nname = "tauri"\nversion = "([^"]+)"/);
+		const match = cargoLock.match(/\[\[package\]\]\r?\nname = "tauri"\r?\nversion = "([^"]+)"/);
 		expect(match).not.toBeNull();
 
 		expect(minor(jsVersion!)).toBe(minor(match![1]));

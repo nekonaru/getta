@@ -3,6 +3,15 @@
 Semua perubahan penting Getta didokumentasikan di sini dan di `CHANGELOG.md`.
 Versi terbaru di atas.
 
+## v1.2.7
+
+Perbaikan penyelarasan build rilis untuk versi paket JavaScript dan Rust Tauri.
+
+## Perbaikan bug
+
+- **Penyelarasan versi Tauri.** JavaScript API dipatok ke lini minor 2.12 yang cocok dengan crate Rust, sehingga build rilis kembali lolos pemeriksaan versi.
+- **Penjaga penyelarasan.** Tes otomatis kini gagal jika versi minor Tauri JavaScript dan Rust yang terkunci saling menjauh.
+
 ## v1.2.6
 
 Dependensi terkini dan penanganan berkas lokal yang lebih lancar untuk fitur yang sudah ada.

@@ -3,6 +3,15 @@
 All notable changes to Getta are documented here and in `CHANGELOG.id.md`.
 Newest version on top.
 
+## v1.2.7
+
+Release-build alignment fix for the Tauri JavaScript and Rust package versions.
+
+## Bug fixes
+
+- **Tauri version alignment.** The JavaScript API is pinned to the 2.12 minor line that matches the Rust crate, so release builds pass version checking again.
+- **Alignment guard.** Automated tests now fail if the locked JavaScript and Rust Tauri minor versions drift apart.
+
 ## v1.2.6
 
 Current dependencies and smoother local file handling for existing features.
