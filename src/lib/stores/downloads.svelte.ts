@@ -160,7 +160,7 @@ class DownloadsStore {
 						})();
 					}
 				}
-				toastStore.push(`${t("queue.statusDone")}: ${item.title}`);
+				toastStore.push(`${t("queue.statusDone")}: ${item.title}`, "success");
 			}
 
 			if (item.status === "error") {

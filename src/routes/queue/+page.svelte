@@ -47,7 +47,7 @@
 	async function copySourceUrl(url: string) {
 		try {
 			await api.setClipboardText(url);
-			toastStore.push(t("queue.urlCopied"), "info");
+			toastStore.push(t("queue.urlCopied"), "success");
 		} catch (e) {
 			toastStore.push(e instanceof Error ? e.message : String(e), "error");
 		}

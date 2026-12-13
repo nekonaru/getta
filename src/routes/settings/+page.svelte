@@ -313,7 +313,7 @@
 			const path = await pickBackupPath(true);
 			if (!path) return;
 			await api.createBackup(path);
-			toastStore.push(t("settings.backupDone"), "info");
+			toastStore.push(t("settings.backupDone"), "success");
 		} catch (e) {
 			toastStore.push(e instanceof Error ? e.message : String(e), "error");
 		}
@@ -325,7 +325,7 @@
 			if (!path) return;
 			if (!window.confirm(t("settings.restoreConfirm"))) return;
 			const count = await api.restoreBackup(path);
-			toastStore.push(t("settings.restoreDone", { count }), "info");
+			toastStore.push(t("settings.restoreDone", { count }), "success");
 			await settingsStore.load();
 		} catch (e) {
 			toastStore.push(e instanceof Error ? e.message : String(e), "error");
@@ -360,7 +360,7 @@
 			await api.saveProfile(newProfileName.trim());
 			newProfileName = "";
 			await refreshProfiles();
-			toastStore.push(t("settings.profileSaved"), "info");
+			toastStore.push(t("settings.profileSaved"), "success");
 		} catch (e) {
 			toastStore.push(e instanceof Error ? e.message : String(e), "error");
 		}
