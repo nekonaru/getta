@@ -79,7 +79,9 @@
 		if (id === null || ids.includes(id)) return;
 		focusedToastId = null;
 		const active = document.activeElement;
-		if (active && active !== document.body) return;
+		const onLeavingToast =
+			active instanceof HTMLElement && active.dataset.toastClose === String(id);
+		if (active && active !== document.body && !onLeavingToast) return;
 		restoreFocus(Math.max(0, index));
 	});
 

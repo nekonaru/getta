@@ -6,6 +6,15 @@ export interface Toast {
 
 export type ToastPauseReason = "hover" | "focus";
 
+export interface ToastHistoryEntry {
+	id: number;
+	message: string;
+	kind: Toast["kind"];
+	endedAt: number;
+}
+
+const HISTORY_LIMIT = 20;
+
 interface TimerEntry {
 	handle: ReturnType<typeof setTimeout>;
 	startedAt: number;
@@ -16,6 +25,7 @@ interface TimerEntry {
 
 class ToastStore {
 	items = $state<Toast[]>([]);
+	history = $state<ToastHistoryEntry[]>([]);
 	private nextId = 1;
 	private timers = new Map<number, TimerEntry>();
 
@@ -43,10 +53,22 @@ class ToastStore {
 	}
 
 	dismiss(id: number): void {
+		const item = this.items.find((t) => t.id === id);
 		const timer = this.timers.get(id);
 		if (timer) clearTimeout(timer.handle);
 		this.timers.delete(id);
 		this.items = this.items.filter((t) => t.id !== id);
+		if (item) {
+			const entry: ToastHistoryEntry = {
+				...item,
+				endedAt: Math.floor(Date.now() / 1000),
+			};
+			this.history = [entry, ...this.history].slice(0, HISTORY_LIMIT);
+		}
+	}
+
+	clearHistory(): void {
+		this.history = [];
 	}
 
 	pause(id: number, reason: ToastPauseReason): void {
