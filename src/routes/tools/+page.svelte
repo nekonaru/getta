@@ -131,7 +131,7 @@
 			if (event.success) {
 				state.output = event.output;
 				state.progress = 100;
-				toastStore.push(t("tools.done"));
+				toastStore.push(t("tools.done"), "success");
 			} else {
 				state.error = event.message ?? t("tools.failed");
 				toastStore.push(state.error ?? t("tools.failed"), "error");

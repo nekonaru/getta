@@ -187,7 +187,7 @@
 	async function copyUrl(entry: HistoryEntry) {
 		try {
 			await api.setClipboardText(entry.url);
-			toastStore.push(t("library.copied"));
+			toastStore.push(t("library.copied"), "success");
 		} catch (e) {
 			toastStore.push(e instanceof Error ? e.message : String(e), "error");
 		}

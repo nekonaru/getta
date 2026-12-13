@@ -572,8 +572,7 @@
 		"cancel": "Cancel",
 		"delete": "Delete",
 		"installing": "Installing…",
-		"queued": "Queued for download",
-		"close": "Close"
+		"queued": "Queued for download"
 	},
 	"toasts": {
 		"label": "Notifications",

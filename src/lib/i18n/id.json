@@ -572,8 +572,7 @@
 		"cancel": "Batal",
 		"delete": "Hapus",
 		"installing": "Memasang…",
-		"queued": "Masuk antrean",
-		"close": "Tutup"
+		"queued": "Masuk antrean"
 	},
 	"toasts": {
 		"label": "Notifikasi",
