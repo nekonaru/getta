@@ -5,6 +5,7 @@
 	import { api, type EngineStatus, type DownloadRule, type CookieBucket, type AppSettings } from "#lib/api";
 	import { settingsStore } from "#lib/stores/settings.svelte";
 	import { toastStore } from "#lib/stores/toast.svelte";
+	import { formatRelativeTime } from "#lib/format";
 	import { t } from "#lib/i18n.svelte";
 
 	type Category = "output" | "transfer" | "appearance" | "engine" | "automation" | "data";
@@ -16,6 +17,7 @@
 	let updateChain = Promise.resolve();
 	let autostartEnabled = $state(false);
 	let auditLines = $state<string[]>([]);
+	let notificationsHeading = $state<HTMLHeadingElement | null>(null);
 	let profiles = $state<string[]>([]);
 	let newProfileName = $state("");
 
@@ -30,6 +32,21 @@
 	}
 
 	const settings = $derived(settingsStore.value);
+
+	function toastHistoryTime(unixSeconds: number): string {
+		return formatRelativeTime(unixSeconds, {
+			justNow: t("time.justNow"),
+			minutesAgo: t("time.minutesAgo"),
+			hoursAgo: t("time.hoursAgo"),
+			daysAgo: t("time.daysAgo"),
+		});
+	}
+
+	function clearNotificationHistory() {
+		toastStore.clearHistory();
+		notificationsHeading?.focus();
+		toastStore.push(t("settings.notificationsCleared"), "success");
+	}
 
 	function formatBucketDate(ts: number): string {
 		if (!ts) return "";
@@ -786,6 +803,29 @@
 							</ul>
 						{/if}
 					</section>
+					<section class="card group">
+						<h2 class="section-title" tabindex="-1" bind:this={notificationsHeading}>
+							{t("settings.notificationHistory")}
+						</h2>
+						{#if toastStore.history.length === 0}
+							<p>{t("settings.noNotifications")}</p>
+						{:else}
+							<div class="row">
+								<button class="btn btn-sm" onclick={clearNotificationHistory}>
+									{t("settings.clearNotifications")}
+								</button>
+							</div>
+							<ul class="history-list">
+								{#each toastStore.history as entry (entry.id)}
+									<li class="history-row">
+										<span class="history-dot history-{entry.kind}" aria-hidden="true"></span>
+										<span class="history-message">{entry.message}</span>
+										<span class="history-time">{toastHistoryTime(entry.endedAt)}</span>
+									</li>
+								{/each}
+							</ul>
+						{/if}
+					</section>
 				{/if}
 			</div>
 		</div>
@@ -805,6 +845,56 @@
 		flex-direction: column;
 		max-height: 260px;
 		overflow: auto;
+	}
+
+	.history-list {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		max-height: 260px;
+		overflow: auto;
+		margin-top: 8px;
+		padding: 0;
+		list-style: none;
+	}
+
+	.history-row {
+		display: flex;
+		align-items: baseline;
+		gap: 8px;
+	}
+
+	.history-dot {
+		flex: none;
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+		background: var(--muted);
+		transform: translateY(-1px);
+	}
+
+	.history-success {
+		background: var(--good);
+	}
+
+	.history-warning {
+		background: var(--warn);
+	}
+
+	.history-error {
+		background: var(--bad);
+	}
+
+	.history-message {
+		flex: 1;
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+
+	.history-time {
+		flex: none;
+		color: var(--muted);
+		font-size: 12px;
 	}
 
 	.page-title {

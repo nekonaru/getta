@@ -5,6 +5,7 @@ function dismissAll(): void {
 	for (const item of [...toastStore.items]) {
 		toastStore.dismiss(item.id);
 	}
+	toastStore.clearHistory();
 }
 
 beforeEach(() => {
@@ -145,5 +146,58 @@ describe("toastStore", () => {
 		expect(toastStore.items).toHaveLength(0);
 		vi.advanceTimersByTime(10000);
 		expect(toastStore.items).toHaveLength(0);
+	});
+});
+
+describe("toast history", () => {
+	it("records a manually dismissed toast with kind and end time", () => {
+		vi.setSystemTime(new Date("2026-01-01T12:00:00Z"));
+		const id = toastStore.push("saved", "success");
+		toastStore.dismiss(id);
+		expect(toastStore.history).toHaveLength(1);
+		expect(toastStore.history[0].message).toBe("saved");
+		expect(toastStore.history[0].kind).toBe("success");
+		expect(toastStore.history[0].endedAt).toBe(
+			Math.floor(Date.UTC(2026, 0, 1, 12) / 1000),
+		);
+	});
+
+	it("records expired toasts", () => {
+		toastStore.push("auto");
+		vi.advanceTimersByTime(4500);
+		expect(toastStore.history.map((h) => h.message)).toEqual(["auto"]);
+	});
+
+	it("records evicted toasts", () => {
+		toastStore.push("m0");
+		toastStore.push("m1");
+		toastStore.push("m2");
+		toastStore.push("m3");
+		expect(toastStore.history.map((h) => h.message)).toEqual(["m0"]);
+	});
+
+	it("records a deduped toast only once", () => {
+		const id = toastStore.push("same");
+		toastStore.push("same");
+		toastStore.dismiss(id);
+		expect(toastStore.history).toHaveLength(1);
+	});
+
+	it("keeps the newest 20 entries, newest first", () => {
+		for (let i = 0; i < 25; i += 1) {
+			const id = toastStore.push(`n${i}`);
+			toastStore.dismiss(id);
+		}
+		expect(toastStore.history).toHaveLength(20);
+		expect(toastStore.history[0].message).toBe("n24");
+		expect(toastStore.history[19].message).toBe("n5");
+	});
+
+	it("clearHistory empties the history", () => {
+		const id = toastStore.push("bye");
+		toastStore.dismiss(id);
+		expect(toastStore.history).toHaveLength(1);
+		toastStore.clearHistory();
+		expect(toastStore.history).toHaveLength(0);
 	});
 });
