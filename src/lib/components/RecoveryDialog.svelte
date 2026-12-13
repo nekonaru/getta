@@ -5,6 +5,7 @@
 	import { downloadsStore } from "#lib/stores/downloads.svelte";
 	import { t } from "#lib/i18n.svelte";
 	import { modalStore } from "#lib/stores/modal.svelte";
+	import { trapTabKeydown } from "#lib/focus-trap";
 
 	let items = $state<RecoveryEntry[]>([]);
 	let open = $state(false);
@@ -58,7 +59,7 @@
 <svelte:window onkeydown={(e) => { if (e.key === "Escape" && open && !busy && modalStore.isTop("recovery")) void dismiss(); }} />
 
 {#if open}
-	<div bind:this={dialogEl} class="veil" role="dialog" aria-modal="true" aria-label={t("recovery.title")} tabindex="-1">
+	<div bind:this={dialogEl} class="veil" role="dialog" aria-modal="true" aria-label={t("recovery.title")} tabindex="-1" onkeydown={(e) => trapTabKeydown(dialogEl, e)}>
 		<div class="modal">
 			<h2 class="ob-title">{t("recovery.title")}</h2>
 			<p class="ob-body">{t("recovery.body")}</p>

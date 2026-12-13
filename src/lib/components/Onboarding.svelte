@@ -6,6 +6,7 @@
 	import { toastStore } from "#lib/stores/toast.svelte";
 	import { t } from "#lib/i18n.svelte";
 	import { modalStore } from "#lib/stores/modal.svelte";
+	import { trapTabKeydown } from "#lib/focus-trap";
 
 	const settings = $derived(settingsStore.value);
 	const show = $derived(settings != null && !settings.onboarding_completed);
@@ -103,7 +104,7 @@
 <svelte:window onkeydown={(e) => { if (e.key === "Escape" && show && !installBusy && modalStore.isTop("onboarding")) void skip(); }} />
 
 {#if show}
-	<div bind:this={dialogEl} class="veil" role="dialog" aria-modal="true" aria-label={t("onboarding.dialogLabel")} tabindex="-1">
+	<div bind:this={dialogEl} class="veil" role="dialog" aria-modal="true" aria-label={t("onboarding.dialogLabel")} tabindex="-1" onkeydown={(e) => trapTabKeydown(dialogEl, e)}>
 		<div class="modal onboarding">
 			<div class="dots" aria-hidden="true">
 				{#each [1, 2, 3] as dot (dot)}

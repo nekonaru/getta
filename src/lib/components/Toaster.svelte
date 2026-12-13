@@ -3,6 +3,7 @@
 	import { fly, fade } from "svelte/transition";
 	import { flip } from "svelte/animate";
 	import { toastStore, type Toast } from "#lib/stores/toast.svelte";
+	import { settingsStore } from "#lib/stores/settings.svelte";
 	import { t } from "#lib/i18n.svelte";
 
 	// Static, trusted SVG icons. Never pass user input into these strings.
@@ -38,6 +39,11 @@
 		query.addEventListener("change", update);
 		return () => query.removeEventListener("change", update);
 	});
+
+	// Honor both the OS preference and the in-app accessibility setting.
+	const motionReduced = $derived(
+		reduceMotion || settingsStore.value?.reduce_motion === true,
+	);
 
 	function rememberFocus(event: FocusEvent) {
 		const target = event.target;
@@ -160,9 +166,9 @@
 				: toast.kind === "error"
 					? "alert"
 					: "status"}
-			in:fly={{ y: 12, opacity: 0, duration: reduceMotion ? 0 : 200 }}
-			out:fade={{ duration: reduceMotion ? 0 : 150 }}
-			animate:flip={{ duration: reduceMotion ? 0 : 200 }}
+			in:fly={{ y: 12, opacity: 0, duration: motionReduced ? 0 : 200 }}
+			out:fade={{ duration: motionReduced ? 0 : 150 }}
+			animate:flip={{ duration: motionReduced ? 0 : 200 }}
 			onmouseenter={() => toastStore.pause(toast.id, "hover")}
 			onmouseleave={() => toastStore.resume(toast.id, "hover")}
 			onfocusin={(event) => onToastFocusIn(toast, event)}

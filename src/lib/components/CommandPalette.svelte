@@ -7,6 +7,7 @@
 	import { enqueueFromClipboardText } from "#lib/enqueue";
 	import { t } from "#lib/i18n.svelte";
 	import { modalStore } from "#lib/stores/modal.svelte";
+	import { trapTabKeydown } from "#lib/focus-trap";
 
 	type ActionGroup = "nav" | "actions";
 	interface Action {
@@ -148,20 +149,7 @@
 	}
 
 	function trapFocus(event: KeyboardEvent) {
-		if (!open || event.key !== "Tab" || !dialogEl) return;
-		const focusable = dialogEl.querySelectorAll<HTMLElement>(
-			'input, button, a[href], [tabindex]:not([tabindex="-1"])'
-		);
-		if (focusable.length === 0) return;
-		const first = focusable[0];
-		const last = focusable[focusable.length - 1];
-		if (event.shiftKey && document.activeElement === first) {
-			event.preventDefault();
-			last.focus();
-		} else if (!event.shiftKey && document.activeElement === last) {
-			event.preventDefault();
-			first.focus();
-		}
+		if (open) trapTabKeydown(dialogEl, event);
 	}
 
 	function runAction(action: Action) {

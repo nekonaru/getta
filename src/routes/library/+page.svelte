@@ -6,6 +6,7 @@
 	import { toastStore } from "#lib/stores/toast.svelte";
 	import { t } from "#lib/i18n.svelte";
 	import { formatBytes, formatRelativeTime, formatDuration } from "#lib/format";
+	import { trapTabKeydown } from "#lib/focus-trap";
 
 	type Kind = "all" | "video" | "audio" | "image" | "file";
 	type MediaKind = Exclude<Kind, "all">;
@@ -42,20 +43,7 @@
 	});
 
 	function trapFocus(event: KeyboardEvent) {
-		if (!active || event.key !== "Tab" || !dialogEl) return;
-		const focusable = dialogEl.querySelectorAll<HTMLElement>(
-			'button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-		);
-		if (focusable.length === 0) return;
-		const first = focusable[0];
-		const last = focusable[focusable.length - 1];
-		if (event.shiftKey && document.activeElement === first) {
-			event.preventDefault();
-			last.focus();
-		} else if (!event.shiftKey && document.activeElement === last) {
-			event.preventDefault();
-			first.focus();
-		}
+		if (active) trapTabKeydown(dialogEl, event);
 	}
 	// The first entry of each group is the one we keep, so only extra
 	// copies carry the duplicate badge.
