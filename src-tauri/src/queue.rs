@@ -121,6 +121,10 @@ impl QueueItem {
             speed_limit_mbps: self.speed_limit_mbps,
             group_id: self.group_id.clone(),
             after_id: self.after_id,
+            expected_sha256: self.expected_sha256.clone(),
+            preset_id: self.preset_id.clone(),
+            direct: self.direct,
+            filename_template: self.filename_template.clone(),
         }
     }
 }

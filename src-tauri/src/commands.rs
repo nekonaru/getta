@@ -255,19 +255,28 @@ pub async fn queue_snapshot(state: State<'_, AppState>, app: AppHandle) -> Resul
 
 #[tauri::command]
 pub async fn history_list(app: AppHandle, state: State<'_, AppState>) -> Result<Vec<crate::models::HistoryEntry>, String> {
-    let entries = history::list(&state.data_dir);
+    let data_dir = state.data_dir.clone();
+    let (entries, existing) = tokio::task::spawn_blocking(move || {
+        let entries = history::list(&data_dir);
+        let existing = entries
+            .iter()
+            .filter_map(|entry| entry.file_path.clone())
+            .filter(|path| std::path::Path::new(path).is_file())
+            .collect::<Vec<_>>();
+        (entries, existing)
+    })
+    .await
+    .map_err(|e| e.to_string())?;
     // Files saved in a custom output folder are not in the static asset
     // scope. Allow each known file explicitly so inline playback works.
     let mut allowed = state
         .allowed_assets
         .lock()
         .unwrap_or_else(|e| e.into_inner());
-    for entry in &entries {
-        if let Some(path) = entry.file_path.as_deref() {
-            if !allowed.contains(path) && std::path::Path::new(path).is_file() {
-                let _ = app.asset_protocol_scope().allow_file(path);
-                allowed.insert(path.to_string());
-            }
+    for path in &existing {
+        if !allowed.contains(path) {
+            let _ = app.asset_protocol_scope().allow_file(path);
+            allowed.insert(path.clone());
         }
     }
     Ok(entries)
@@ -275,7 +284,10 @@ pub async fn history_list(app: AppHandle, state: State<'_, AppState>) -> Result<
 
 #[tauri::command]
 pub async fn follow_list(state: State<'_, AppState>) -> Result<Vec<crate::models::FollowChannel>, String> {
-    Ok(crate::follows::list(&state.data_dir))
+    let data_dir = state.data_dir.clone();
+    tokio::task::spawn_blocking(move || crate::follows::list(&data_dir))
+        .await
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -285,12 +297,20 @@ pub async fn follow_add(app: AppHandle, url: String) -> Result<crate::models::Fo
 
 #[tauri::command]
 pub async fn follow_remove(state: State<'_, AppState>, id: String) -> Result<bool, String> {
-    crate::follows::remove(&state.data_dir, &id).map_err(|e| e.to_string())
+    let data_dir = state.data_dir.clone();
+    tokio::task::spawn_blocking(move || crate::follows::remove(&data_dir, &id))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
 pub async fn follow_set_auto(state: State<'_, AppState>, id: String, auto: bool) -> Result<bool, String> {
-    crate::follows::set_auto(&state.data_dir, &id, auto).map_err(|e| e.to_string())
+    let data_dir = state.data_dir.clone();
+    tokio::task::spawn_blocking(move || crate::follows::set_auto(&data_dir, &id, auto))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -299,7 +319,11 @@ pub async fn follow_set_interval(
     id: String,
     secs: Option<i64>,
 ) -> Result<bool, String> {
-    crate::follows::set_interval(&state.data_dir, &id, secs).map_err(|e| e.to_string())
+    let data_dir = state.data_dir.clone();
+    tokio::task::spawn_blocking(move || crate::follows::set_interval(&data_dir, &id, secs))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -313,7 +337,10 @@ pub async fn follow_check_all(app: AppHandle) -> Result<usize, String> {
         .try_state::<AppState>()
         .map(|state| state.data_dir.clone())
         .unwrap_or_else(|| std::path::PathBuf::from("."));
-    let follows = crate::follows::list(&data_dir);
+    let list_dir = data_dir.clone();
+    let follows = tokio::task::spawn_blocking(move || crate::follows::list(&list_dir))
+        .await
+        .map_err(|e| e.to_string())?;
     let mut total = 0usize;
     for follow in follows {
         match crate::follows::check_and_enqueue(&app, &follow.id).await {
@@ -340,7 +367,12 @@ pub async fn set_clipboard_text(app: AppHandle, text: String) -> Result<(), Stri
 
 #[tauri::command]
 pub async fn export_history_csv(state: State<'_, AppState>, path: String) -> Result<(), String> {
-    history::export_csv(&state.data_dir, std::path::Path::new(&path)).map_err(|e| e.to_string())
+    let data_dir = state.data_dir.clone();
+    let target = std::path::PathBuf::from(path);
+    tokio::task::spawn_blocking(move || history::export_csv(&data_dir, &target))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -360,17 +392,31 @@ pub async fn get_diagnostics(state: State<'_, AppState>) -> Result<crate::mainte
 
 #[tauri::command]
 pub async fn export_queue(state: State<'_, AppState>, path: String) -> Result<(), String> {
-    crate::maintenance::export_queue(&state, std::path::Path::new(&path)).map_err(|e| e.to_string())
+    let entries = crate::maintenance::queue_backup_entries(&state);
+    let target = std::path::PathBuf::from(path);
+    tokio::task::spawn_blocking(move || crate::maintenance::write_queue_backup(&entries, &target))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
 pub async fn import_queue(app: AppHandle, state: State<'_, AppState>, path: String) -> Result<usize, String> {
-    crate::maintenance::import_queue(&app, &state, std::path::Path::new(&path))
+    let target = std::path::PathBuf::from(path);
+    let entries = tokio::task::spawn_blocking(move || crate::maintenance::read_queue_backup(&target))
+        .await
+        .map_err(|e| e.to_string())??;
+    crate::maintenance::import_queue_entries(&app, &state, entries)
 }
 
 #[tauri::command]
 pub async fn export_history_json(state: State<'_, AppState>, path: String) -> Result<(), String> {
-    history::export_json(&state.data_dir, std::path::Path::new(&path)).map_err(|e| e.to_string())
+    let data_dir = state.data_dir.clone();
+    let target = std::path::PathBuf::from(path);
+    tokio::task::spawn_blocking(move || history::export_json(&data_dir, &target))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -486,12 +532,13 @@ pub async fn find_duplicates(state: State<'_, AppState>) -> Result<Vec<Vec<Strin
 
 #[tauri::command]
 pub async fn delete_files(state: State<'_, AppState>, paths: Vec<String>) -> Result<Vec<String>, String> {
-    // Only files known to the library can be deleted through this command.
-    let known: std::collections::HashSet<String> = history::list(&state.data_dir)
-        .into_iter()
-        .filter_map(|entry| entry.file_path)
-        .collect();
+    let data_dir = state.data_dir.clone();
     tokio::task::spawn_blocking(move || {
+        // Only files known to the library can be deleted through this command.
+        let known: std::collections::HashSet<String> = history::list(&data_dir)
+            .into_iter()
+            .filter_map(|entry| entry.file_path)
+            .collect();
         let mut removed = Vec::new();
         for raw in paths {
             if !known.contains(raw.trim()) {
@@ -517,8 +564,10 @@ pub async fn history_restore(
     entry: crate::models::HistoryEntry,
 ) -> Result<(), String> {
     // history::push takes its own state lock.
-    crate::history::push(&state.data_dir, entry);
-    Ok(())
+    let data_dir = state.data_dir.clone();
+    tokio::task::spawn_blocking(move || crate::history::push(&data_dir, entry))
+        .await
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -533,7 +582,12 @@ pub async fn reset_safe_mode(state: State<'_, AppState>) -> Result<AppSettings, 
         settings.automation_errors = 0;
         settings
     };
-    crate::settings::save(&state.data_dir, &updated).map_err(|e| e.to_string())?;
+    let save_dir = state.data_dir.clone();
+    let save_settings = updated.clone();
+    tokio::task::spawn_blocking(move || crate::settings::save(&save_dir, &save_settings))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())?;
     if let Ok(mut current) = state.settings.lock() {
         *current = updated.clone();
     }
@@ -551,19 +605,33 @@ pub async fn create_diagnostic_bundle(
         .lock()
         .map(|s| std::path::PathBuf::from(&s.output_dir))
         .unwrap_or_else(|_| state.data_dir.clone());
-    let report = crate::features::health(&state.data_dir, &output, 0);
     let _ = &app;
-    crate::features::diagnostic_bundle(&state.data_dir, std::path::Path::new(&path), &report)
+    let data_dir = state.data_dir.clone();
+    let target = std::path::PathBuf::from(path);
+    tokio::task::spawn_blocking(move || {
+        let report = crate::features::health(&data_dir, &output, 0);
+        crate::features::diagnostic_bundle(&data_dir, &target, &report)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
 pub async fn history_clear(state: State<'_, AppState>) -> Result<(), String> {
-    history::clear(&state.data_dir).map_err(|e| e.to_string())
+    let data_dir = state.data_dir.clone();
+    tokio::task::spawn_blocking(move || history::clear(&data_dir))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
 pub async fn history_remove(state: State<'_, AppState>, id: String) -> Result<bool, String> {
-    history::remove(&state.data_dir, &id).map_err(|e| e.to_string())
+    let data_dir = state.data_dir.clone();
+    tokio::task::spawn_blocking(move || history::remove(&data_dir, &id))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -576,13 +644,19 @@ pub async fn history_patch(
     favorite: Option<bool>,
     watch_later: Option<bool>,
 ) -> Result<bool, String> {
-    let ok = crate::features::patch_history(
-        &state.data_dir, &id, tags, rating, note, favorite, watch_later,
-    )?;
-    if ok {
-        crate::features::audit(&state.data_dir, "history_patch", &id);
-    }
-    Ok(ok)
+    let data_dir = state.data_dir.clone();
+    let audit_id = id.clone();
+    tokio::task::spawn_blocking(move || {
+        let ok = crate::features::patch_history(
+            &data_dir, &id, tags, rating, note, favorite, watch_later,
+        )?;
+        if ok {
+            crate::features::audit(&data_dir, "history_patch", &audit_id);
+        }
+        Ok(ok)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
@@ -591,9 +665,14 @@ pub async fn batch_rename(
     ids: Vec<String>,
     template: String,
 ) -> Result<usize, String> {
-    let count = crate::features::batch_rename(&state.data_dir, &ids, &template)?;
-    crate::features::audit(&state.data_dir, "batch_rename", &count.to_string());
-    Ok(count)
+    let data_dir = state.data_dir.clone();
+    tokio::task::spawn_blocking(move || {
+        let count = crate::features::batch_rename(&data_dir, &ids, &template)?;
+        crate::features::audit(&data_dir, "batch_rename", &count.to_string());
+        Ok(count)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
@@ -608,12 +687,18 @@ pub async fn get_health(
         .map(|s| std::path::PathBuf::from(&s.output_dir))
         .unwrap_or_else(|_| crate::storage::data_dir());
     let _ = &app;
-    Ok(crate::features::health(&state.data_dir, &output, needed_bytes))
+    let data_dir = state.data_dir.clone();
+    tokio::task::spawn_blocking(move || crate::features::health(&data_dir, &output, needed_bytes))
+        .await
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
 pub async fn read_audit(state: State<'_, AppState>) -> Result<Vec<String>, String> {
-    Ok(crate::features::read_audit(&state.data_dir))
+    let data_dir = state.data_dir.clone();
+    tokio::task::spawn_blocking(move || crate::features::read_audit(&data_dir))
+        .await
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -621,7 +706,11 @@ pub async fn export_library_html(
     state: State<'_, AppState>,
     path: String,
 ) -> Result<(), String> {
-    crate::features::export_library_html(&state.data_dir, std::path::Path::new(&path))
+    let data_dir = state.data_dir.clone();
+    let target = std::path::PathBuf::from(path);
+    tokio::task::spawn_blocking(move || crate::features::export_library_html(&data_dir, &target))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
@@ -629,11 +718,19 @@ pub async fn create_backup(
     state: State<'_, AppState>,
     path: String,
 ) -> Result<(), String> {
-    let result = crate::features::create_backup(&state.data_dir, std::path::Path::new(&path));
-    if result.is_ok() {
-        crate::features::audit(&state.data_dir, "backup", &path);
-    }
-    result
+    let data_dir = state.data_dir.clone();
+    let target = std::path::PathBuf::from(&path);
+    let audit_path = path.clone();
+    tokio::task::spawn_blocking(move || {
+        let result = crate::features::create_backup(&data_dir, &target);
+        if result.is_ok() {
+            crate::features::audit(&data_dir, "backup", &audit_path);
+        }
+        result
+    })
+    .await
+    .map_err(|e| e.to_string())?
+    .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -641,23 +738,29 @@ pub async fn restore_backup(
     state: State<'_, AppState>,
     path: String,
 ) -> Result<usize, String> {
-    let count = {
+    let data_dir = state.data_dir.clone();
+    let source = std::path::PathBuf::from(path.clone());
+    let (count, restored) = tokio::task::spawn_blocking(move || -> Result<(usize, AppSettings), String> {
         let _guard = crate::history::lock();
-        crate::features::restore_backup(&state.data_dir, std::path::Path::new(&path))?
-    };
-    // The in-memory settings must follow the restored file, otherwise the
-    // next settings change writes stale values back over it.
-    let restored = crate::settings::load(&state.data_dir);
+        let count = crate::features::restore_backup(&data_dir, &source)?;
+        drop(_guard);
+        crate::features::audit(&data_dir, "restore", &count.to_string());
+        Ok((count, crate::settings::load(&data_dir)))
+    })
+    .await
+    .map_err(|e| e.to_string())??;
     if let Ok(mut current) = state.settings.lock() {
         *current = restored;
     }
-    crate::features::audit(&state.data_dir, "restore", &count.to_string());
     Ok(count)
 }
 
 #[tauri::command]
 pub async fn list_profiles(state: State<'_, AppState>) -> Result<Vec<String>, String> {
-    Ok(crate::features::list_profiles(&state.data_dir))
+    let data_dir = state.data_dir.clone();
+    tokio::task::spawn_blocking(move || crate::features::list_profiles(&data_dir))
+        .await
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
