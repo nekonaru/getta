@@ -31,7 +31,7 @@
 			toastStore.push(`${t("queue.statusQueued")}: ${restored}`);
 			items = [];
 			open = false;
-			void downloadsStore.start();
+			void downloadsStore.refresh();
 		} catch (e) {
 			toastStore.push(e instanceof Error ? e.message : String(e), "error");
 		} finally {
