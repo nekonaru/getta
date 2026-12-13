@@ -53,12 +53,13 @@ const ENGLISH_RELATIVE: RelativeTimeLabels = {
 
 export function formatRelativeTime(
 	unixSeconds: number,
-	labels: RelativeTimeLabels = ENGLISH_RELATIVE
+	labels: RelativeTimeLabels = ENGLISH_RELATIVE,
+	locale?: string
 ): string {
 	const diff = Math.max(0, Math.floor(Date.now() / 1000 - unixSeconds));
 	if (diff < 60) return labels.justNow;
 	if (diff < 3600) return labels.minutesAgo.replace("{n}", String(Math.floor(diff / 60)));
 	if (diff < 86400) return labels.hoursAgo.replace("{n}", String(Math.floor(diff / 3600)));
 	if (diff < 86400 * 7) return labels.daysAgo.replace("{n}", String(Math.floor(diff / 86400)));
-	return new Date(unixSeconds * 1000).toLocaleDateString();
+	return new Date(unixSeconds * 1000).toLocaleDateString(locale);
 }

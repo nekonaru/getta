@@ -1,5 +1,11 @@
-import { describe, expect, it } from "vitest";
-import { formatBytes, formatDuration, formatEta, formatSpeed } from "./format";
+import { describe, expect, it, vi } from "vitest";
+import {
+	formatBytes,
+	formatDuration,
+	formatEta,
+	formatRelativeTime,
+	formatSpeed,
+} from "./format";
 
 describe("formatBytes", () => {
 	it("formats sub-KB bytes", () => {
@@ -50,5 +56,34 @@ describe("formatDuration", () => {
 	});
 	it("handles null", () => {
 		expect(formatDuration(null)).toBe("-");
+	});
+});
+
+describe("formatRelativeTime", () => {
+	const labels = {
+		justNow: "just now",
+		minutesAgo: "{n}m ago",
+		hoursAgo: "{n}h ago",
+		daysAgo: "{n}d ago",
+	};
+
+	it("uses labels for recent timestamps", () => {
+		const now = Date.UTC(2026, 0, 8, 12) / 1000;
+		vi.useFakeTimers();
+		vi.setSystemTime(now * 1000);
+		try {
+			expect(formatRelativeTime(now - 30, labels)).toBe("just now");
+			expect(formatRelativeTime(now - 300, labels)).toBe("5m ago");
+			expect(formatRelativeTime(now - 7200, labels)).toBe("2h ago");
+			expect(formatRelativeTime(now - 172800, labels)).toBe("2d ago");
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it("formats old timestamps with the given locale", () => {
+		const ts = Date.UTC(2026, 0, 1, 12) / 1000;
+		expect(formatRelativeTime(ts, labels, "en-US")).toBe("1/1/2026");
+		expect(formatRelativeTime(ts, labels, "en-GB")).toBe("01/01/2026");
 	});
 });

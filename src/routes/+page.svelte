@@ -379,7 +379,7 @@
 					</label>
 					<label class="adv-field">
 						<span>{t("home.sha256")}</span>
-						<input class="input mono" type="text" placeholder="optional" bind:value={expectedSha} spellcheck="false" />
+						<input class="input mono" type="text" placeholder={t("home.optional")} bind:value={expectedSha} spellcheck="false" />
 					</label>
 					<label class="adv-field">
 						<span>{t("home.filenameTemplate")}</span>

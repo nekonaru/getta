@@ -2,7 +2,7 @@
 	import { onMount } from "svelte";
 	import { api, type FollowChannel } from "#lib/api";
 	import { toastStore } from "#lib/stores/toast.svelte";
-	import { t } from "#lib/i18n.svelte";
+	import { i18n, t } from "#lib/i18n.svelte";
 	import { formatRelativeTime } from "#lib/format";
 	import { downloadsStore } from "#lib/stores/downloads.svelte";
 
@@ -119,7 +119,13 @@
 
 	function checkedLabel(follow: FollowChannel): string {
 		if (follow.last_checked_at == null) return t("follows.neverChecked");
-		return t("follows.lastChecked", { time: formatRelativeTime(follow.last_checked_at, relativeLabels()) });
+		return t("follows.lastChecked", {
+			time: formatRelativeTime(
+				follow.last_checked_at,
+				relativeLabels(),
+				i18n.locale === "id" ? "id-ID" : "en-US",
+			),
+		});
 	}
 </script>
 

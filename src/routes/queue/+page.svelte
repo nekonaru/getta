@@ -4,7 +4,7 @@
 	import { downloadsStore } from "#lib/stores/downloads.svelte";
 	import { settingsStore } from "#lib/stores/settings.svelte";
 	import { toastStore } from "#lib/stores/toast.svelte";
-	import { t } from "#lib/i18n.svelte";
+	import { i18n, t } from "#lib/i18n.svelte";
 	import { formatBytes, formatEta, formatRelativeTime, formatSpeed } from "#lib/format";
 	import Sparkline from "#lib/components/Sparkline.svelte";
 
@@ -564,7 +564,7 @@
 									<div class="row-meta muted">
 										<span class="mono">{entry.platform}</span>
 										{#if entry.file_size_bytes}<span>· {formatBytes(entry.file_size_bytes)}</span>{/if}
-										<span>· {formatRelativeTime(entry.completed_at, relativeLabels())}</span>
+										<span>· {formatRelativeTime(entry.completed_at, relativeLabels(), i18n.locale === "id" ? "id-ID" : "en-US")}</span>
 									</div>
 								</div>
 								<div class="row-actions">

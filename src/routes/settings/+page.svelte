@@ -6,7 +6,7 @@
 	import { settingsStore } from "#lib/stores/settings.svelte";
 	import { toastStore, type Toast } from "#lib/stores/toast.svelte";
 	import { formatRelativeTime } from "#lib/format";
-	import { t } from "#lib/i18n.svelte";
+	import { i18n, t } from "#lib/i18n.svelte";
 
 	type Category = "output" | "transfer" | "appearance" | "engine" | "automation" | "data";
 	let category = $state<Category>("output");
@@ -41,12 +41,16 @@
 	};
 
 	function toastHistoryTime(unixSeconds: number): string {
-		return formatRelativeTime(unixSeconds, {
-			justNow: t("time.justNow"),
-			minutesAgo: t("time.minutesAgo"),
-			hoursAgo: t("time.hoursAgo"),
-			daysAgo: t("time.daysAgo"),
-		});
+		return formatRelativeTime(
+			unixSeconds,
+			{
+				justNow: t("time.justNow"),
+				minutesAgo: t("time.minutesAgo"),
+				hoursAgo: t("time.hoursAgo"),
+				daysAgo: t("time.daysAgo"),
+			},
+			i18n.locale === "id" ? "id-ID" : "en-US",
+		);
 	}
 
 	function clearNotificationHistory() {
@@ -250,7 +254,9 @@
 				if (report.soonest_expiry) {
 					parts.push(
 						t("settings.cookieSoonestExpiry", {
-							time: new Date(report.soonest_expiry * 1000).toLocaleDateString()
+							time: new Date(report.soonest_expiry * 1000).toLocaleDateString(
+						settings?.language === "id" ? "id-ID" : "en-US",
+					)
 						})
 					);
 				}
