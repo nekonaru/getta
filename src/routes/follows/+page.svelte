@@ -42,7 +42,7 @@
 			const added = await api.followAdd(target);
 			url = "";
 			follows = [...follows, added];
-			toastStore.push(t("follows.added", { title: added.title }));
+			toastStore.push(t("follows.added", { title: added.title }), "success");
 		} catch (e) {
 			toastStore.push(e instanceof Error ? e.message : String(e), "error");
 		} finally {

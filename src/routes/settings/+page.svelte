@@ -175,7 +175,7 @@
 
 	async function useBucket(bucket: CookieBucket) {
 		const ok = await patch({ cookie_file: bucket.file });
-		if (ok) toastStore.push(t("settings.cookieBucketUsed", { name: bucket.name }));
+		if (ok) toastStore.push(t("settings.cookieBucketUsed", { name: bucket.name }), "success");
 	}
 
 	async function renameBucket(bucket: CookieBucket) {
@@ -233,7 +233,7 @@
 				if (report.expired > 0) {
 					parts.push(t("settings.cookieExpired", { count: report.expired }));
 				}
-				toastStore.push(parts.join(" · "));
+				toastStore.push(parts.join(" · "), report.expired > 0 ? "warning" : "info");
 			} else {
 				toastStore.push(
 					t("settings.cookieCheckBad", { error: report.error ?? t("settings.cookieInvalid") }),
@@ -370,7 +370,7 @@
 		try {
 			await api.loadProfile(name);
 			await settingsStore.load();
-			toastStore.push(t("settings.profileLoaded", { name }), "info");
+			toastStore.push(t("settings.profileLoaded", { name }), "success");
 		} catch (e) {
 			toastStore.push(e instanceof Error ? e.message : String(e), "error");
 		}

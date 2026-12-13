@@ -64,7 +64,7 @@
 			const path = await save({ filters: [{ name: "ZIP", extensions: ["zip"] }], defaultPath: "getta-diagnostics.zip" });
 			if (!path) return;
 			await api.createDiagnosticBundle(path);
-			toastStore.push(t("about.bundleDone"), "info");
+			toastStore.push(t("about.bundleDone"), "success");
 		} catch (e) {
 			toastStore.push(e instanceof Error ? e.message : String(e), "error");
 		} finally {

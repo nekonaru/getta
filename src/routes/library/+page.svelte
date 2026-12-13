@@ -98,7 +98,7 @@
 		try {
 			const ids = [...selected];
 			const count = await api.batchRename(ids, renameTemplate);
-			toastStore.push(t("library.renamed", { count }), "info");
+			toastStore.push(t("library.renamed", { count }), "success");
 			renameOpen = false;
 			entries = await api.historyList();
 		} catch (e) {
@@ -112,7 +112,7 @@
 			const path = await save({ filters: [{ name: "HTML", extensions: ["html"] }], defaultPath: "getta-library.html" });
 			if (!path) return;
 			await api.exportLibraryHtml(path);
-			toastStore.push(t("library.htmlExported"), "info");
+			toastStore.push(t("library.htmlExported"), "success");
 		} catch (e) {
 			toastStore.push(e instanceof Error ? e.message : String(e), "error");
 		}
@@ -217,7 +217,7 @@
 			await api.historyRemove(entry.id);
 			entries = entries.filter((e) => e.id !== entry.id);
 			if (active?.id === entry.id) active = null;
-			toastStore.push(t("library.removed"));
+			toastStore.push(t("library.removed"), "success");
 		} catch (e) {
 			toastStore.push(e instanceof Error ? e.message : String(e), "error");
 		}
@@ -250,9 +250,9 @@
 		try {
 			dupGroups = await api.findDuplicates();
 			if (dupGroups.length === 0) {
-				toastStore.push(t("library.noDuplicates"));
+				toastStore.push(t("library.noDuplicates"), "success");
 			} else {
-				toastStore.push(t("library.duplicatesFound", { count: dupTotal }));
+				toastStore.push(t("library.duplicatesFound", { count: dupTotal }), "warning");
 			}
 		} catch (e) {
 			toastStore.push(e instanceof Error ? e.message : String(e), "error");
@@ -274,7 +274,7 @@
 			entries = entries.filter((entry) => !ids.includes(entry.id));
 			dupGroups = [];
 			if (active && ids.includes(active.id)) active = null;
-			toastStore.push(t("library.duplicatesRemoved"));
+			toastStore.push(t("library.duplicatesRemoved"), "success");
 		} catch (e) {
 			toastStore.push(e instanceof Error ? e.message : String(e), "error");
 		}
@@ -311,7 +311,7 @@
 		}
 		entries = entries.filter((entry) => !selected.has(entry.id));
 		if (active && selected.has(active.id)) active = null;
-		toastStore.push(t("library.removedSelection", { count: ids.length }));
+		toastStore.push(t("library.removedSelection", { count: ids.length }), "success");
 		cancelSelection();
 	}
 
@@ -322,7 +322,7 @@
 			for (const entry of rows) await api.historyRestore(entry);
 			entries = await api.historyList();
 			undoEntries = [];
-			toastStore.push(t("library.undoDone", { count: rows.length }), "info");
+			toastStore.push(t("library.undoDone", { count: rows.length }), "success");
 		} catch (e) {
 			toastStore.push(e instanceof Error ? e.message : String(e), "error");
 		}
@@ -351,7 +351,7 @@
 			entries = entries.filter((entry) => !removedIds.includes(entry.id));
 			if (active && removedIds.includes(active.id)) active = null;
 			dupGroups = [];
-			toastStore.push(t("library.duplicatesDeleted", { count: removedIds.length }));
+			toastStore.push(t("library.duplicatesDeleted", { count: removedIds.length }), "success");
 		} catch (e) {
 			toastStore.push(e instanceof Error ? e.message : String(e), "error");
 		}
