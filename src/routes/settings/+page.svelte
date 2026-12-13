@@ -4,7 +4,7 @@
 	import { isEnabled, enable, disable } from "@tauri-apps/plugin-autostart";
 	import { api, type EngineStatus, type DownloadRule, type CookieBucket, type AppSettings } from "#lib/api";
 	import { settingsStore } from "#lib/stores/settings.svelte";
-	import { toastStore } from "#lib/stores/toast.svelte";
+	import { toastStore, type Toast } from "#lib/stores/toast.svelte";
 	import { formatRelativeTime } from "#lib/format";
 	import { t } from "#lib/i18n.svelte";
 
@@ -32,6 +32,13 @@
 	}
 
 	const settings = $derived(settingsStore.value);
+
+	const historyKindKeys: Record<Toast["kind"], string> = {
+		info: "toasts.kindInfo",
+		success: "toasts.kindSuccess",
+		warning: "toasts.kindWarning",
+		error: "toasts.kindError",
+	};
 
 	function toastHistoryTime(unixSeconds: number): string {
 		return formatRelativeTime(unixSeconds, {
@@ -819,7 +826,10 @@
 								{#each toastStore.history as entry (entry.id)}
 									<li class="history-row">
 										<span class="history-dot history-{entry.kind}" aria-hidden="true"></span>
-										<span class="history-message">{entry.message}</span>
+										<span class="history-message"
+											><span class="sr-only">{t(historyKindKeys[entry.kind])}: </span
+											>{entry.message}</span
+										>
 										<span class="history-time">{toastHistoryTime(entry.endedAt)}</span>
 									</li>
 								{/each}
@@ -859,6 +869,7 @@
 	}
 
 	.history-row {
+		position: relative;
 		display: flex;
 		align-items: baseline;
 		gap: 8px;

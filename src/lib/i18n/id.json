@@ -580,7 +580,11 @@
 	},
 	"toasts": {
 		"label": "Notifikasi",
-		"closeWithMessage": "Tutup notifikasi: {message}"
+		"closeWithMessage": "Tutup notifikasi: {message}",
+		"kindInfo": "Info",
+		"kindSuccess": "Berhasil",
+		"kindWarning": "Peringatan",
+		"kindError": "Error"
 	},
 	"time": {
 		"justNow": "baru saja",
