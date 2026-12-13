@@ -1627,7 +1627,7 @@ dependencies = [
 
 [[package]]
 name = "getta"
-version = "1.3.1"
+version = "1.3.2"
 dependencies = [
  "chrono",
  "dirs 7.0.0",

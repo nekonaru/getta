@@ -3,6 +3,16 @@
 Semua perubahan penting Getta didokumentasikan di sini dan di `CHANGELOG.md`.
 Versi terbaru di atas.
 
+## v1.3.2
+
+Perbaikan aksesibilitas untuk penahanan fokus dialog dan penanganan reduced-motion, plus sisa lokalisasi yang tertinggal.
+
+## Perbaikan bug
+
+- **Penahanan fokus dialog.** Dialog onboarding dan recovery kini menjaga siklus Tab tetap di dalamnya, sama seperti dialog palette dan library.
+- **Konsistensi reduced-motion.** Preferensi reduced-motion OS kini juga menenangkan animasi CSS, dan setting dalam aplikasi kini juga menenangkan transisi toast.
+- **Teks dan tanggal yang belum terlokalisasi.** Placeholder SHA-256 kini diterjemahkan, dan stempel waktu lama kini memformat tanggal dalam bahasa aplikasi.
+
 ## v1.3.1
 
 Perbaikan aksesibilitas dan penyempurnaan untuk visibilitas fokus, label terlokalisasi, dan kontras tema terang.
