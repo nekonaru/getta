@@ -52,6 +52,10 @@ class ToastStore {
 		return id;
 	}
 
+	pushError(error: unknown): number {
+		return this.push(error instanceof Error ? error.message : String(error), "error");
+	}
+
 	dismiss(id: number): void {
 		const item = this.items.find((t) => t.id === id);
 		const timer = this.timers.get(id);

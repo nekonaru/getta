@@ -42,6 +42,8 @@
 		"errorTitle": "Tautan ini tidak bisa dibaca",
 		"retry": "Coba lagi",
 		"best": "Terbaik",
+		"modeLabel": "Mode",
+		"qualityLabel": "Kualitas",
 		"modeAuto": "Video + audio",
 		"modeAudio": "Audio saja",
 		"modeMute": "Video saja",
@@ -312,6 +314,7 @@
 		"empty": "Tidak ada yang cocok."
 	},
 	"onboarding": {
+		"dialogLabel": "Penyiapan Getta",
 		"step1Title": "Lanjutkan dari tempat web berhenti",
 		"step1Body": "Getta menyimpan video, audio, dan file langsung ke foldermu. Pilih bahasa dan tema dulu, lalu mesinnya, lalu foldernya.",
 		"language": "Bahasa",
@@ -421,6 +424,7 @@
 		"catData": "Data",
 		"presets": "Preset",
 		"addPreset": "Tambah preset",
+		"removePreset": "Hapus preset",
 		"presetName": "Nama preset",
 		"presetMode": "Mode",
 		"newPreset": "Preset baru",
@@ -540,6 +544,7 @@
 		"checking": "Memeriksa…",
 		"checkAll": "Periksa semua sekarang",
 		"checkingAll": "Memeriksa semua…",
+		"remove": "Hapus",
 		"added": "Mengikuti {title}",
 		"removeConfirm": "Berhenti mengikuti \"{title}\"?",
 		"queued": "{count} unggahan baru masuk antrean",
@@ -558,6 +563,7 @@
 		"dropHint": "Jatuhkan link ke mana saja untuk mengambilnya",
 		"tagline": "link masuk · file keluar",
 		"engineReady": "mesin siap",
+		"mainNav": "Navigasi utama",
 		"focusMode": "Mode fokus",
 		"normalMode": "Tata letak normal"
 	},

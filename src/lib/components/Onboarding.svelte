@@ -62,7 +62,7 @@
 				try {
 					await api.engineInstall(job);
 				} catch (e) {
-					toastStore.push(e instanceof Error ? e.message : String(e), "error");
+					toastStore.pushError(e);
 				}
 			}
 			await refreshEngine();
@@ -79,7 +79,7 @@
 				await settingsStore.update({ output_dir: picked });
 			}
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 
@@ -87,7 +87,7 @@
 		try {
 			await settingsStore.update({ onboarding_completed: true });
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 
@@ -103,7 +103,7 @@
 <svelte:window onkeydown={(e) => { if (e.key === "Escape" && show && !installBusy && modalStore.isTop("onboarding")) void skip(); }} />
 
 {#if show}
-	<div bind:this={dialogEl} class="veil" role="dialog" aria-modal="true" aria-label="Getta setup" tabindex="-1">
+	<div bind:this={dialogEl} class="veil" role="dialog" aria-modal="true" aria-label={t("onboarding.dialogLabel")} tabindex="-1">
 		<div class="modal onboarding">
 			<div class="dots" aria-hidden="true">
 				{#each [1, 2, 3] as dot (dot)}

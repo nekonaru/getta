@@ -37,7 +37,7 @@ export async function enqueueUrl(url: string, forceFolder?: boolean): Promise<En
 		});
 		return { queued: true, url };
 	} catch (e) {
-		toastStore.push(e instanceof Error ? e.message : String(e), "error");
+		toastStore.pushError(e);
 		return { queued: false, url, reason: "failed" };
 	}
 }

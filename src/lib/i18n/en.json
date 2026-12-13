@@ -42,6 +42,8 @@
 		"errorTitle": "Could not read this link",
 		"retry": "Try again",
 		"best": "Best",
+		"modeLabel": "Mode",
+		"qualityLabel": "Quality",
 		"modeAuto": "Video + audio",
 		"modeAudio": "Audio only",
 		"modeMute": "Video only",
@@ -312,6 +314,7 @@
 		"empty": "No matches."
 	},
 	"onboarding": {
+		"dialogLabel": "Getta setup",
 		"step1Title": "Pick up where the web left off",
 		"step1Body": "Getta saves videos, audio and files straight into your folder. Pick your language and theme first, then the engine, then the folder.",
 		"language": "Language",
@@ -421,6 +424,7 @@
 		"catData": "Data",
 		"presets": "Presets",
 		"addPreset": "Add preset",
+		"removePreset": "Remove preset",
 		"presetName": "Preset name",
 		"presetMode": "Mode",
 		"newPreset": "New preset",
@@ -540,6 +544,7 @@
 		"checking": "Checking…",
 		"checkAll": "Check all now",
 		"checkingAll": "Checking all…",
+		"remove": "Remove",
 		"added": "Following {title}",
 		"removeConfirm": "Stop following \"{title}\"?",
 		"queued": "{count} new uploads queued",
@@ -558,6 +563,7 @@
 		"dropHint": "Drop a link anywhere to fetch it",
 		"tagline": "link in · file out",
 		"engineReady": "engine ready",
+		"mainNav": "Main navigation",
 		"focusMode": "Focus mode",
 		"normalMode": "Normal layout"
 	},

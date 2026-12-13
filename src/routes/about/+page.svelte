@@ -50,7 +50,7 @@
 				diagnosticsError = true;
 			}
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		} finally {
 			checkingEngines = false;
 		}
@@ -66,7 +66,7 @@
 			await api.createDiagnosticBundle(path);
 			toastStore.push(t("about.bundleDone"), "success");
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		} finally {
 			bundleBusy = false;
 		}
@@ -78,7 +78,7 @@
 		try {
 			health = await api.getHealth(0);
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 
@@ -87,7 +87,7 @@
 		try {
 			await api.revealInFolder(diagnostics.data_dir);
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		} finally {
 			healthBusy = false;
 		}

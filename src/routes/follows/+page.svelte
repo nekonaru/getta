@@ -21,7 +21,7 @@
 		try {
 			follows = await api.followList();
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		} finally {
 			loading = false;
 		}
@@ -44,7 +44,7 @@
 			follows = [...follows, added];
 			toastStore.push(t("follows.added", { title: added.title }), "success");
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		} finally {
 			busy = false;
 		}
@@ -62,7 +62,7 @@
 			);
 			void downloadsStore.refresh();
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		} finally {
 			checking = null;
 		}
@@ -78,7 +78,7 @@
 			void downloadsStore.refresh();
 			await refresh();
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		} finally {
 			checkingAll = false;
 		}
@@ -92,7 +92,7 @@
 			await api.followSetAuto(follow.id, next);
 			follows = follows.map((f) => (f.id === follow.id ? { ...f, auto_download: next } : f));
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		} finally {
 			const rest = new Set(pendingAuto);
 			rest.delete(follow.id);
@@ -106,7 +106,7 @@
 			await api.followRemove(follow.id);
 			follows = follows.filter((f) => f.id !== follow.id);
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		}
 	}
 
@@ -190,7 +190,7 @@
 									follows = follows.map((f) => (f.id === follow.id ? { ...f, check_interval_secs: secs } : f));
 								} catch (err) {
 									select.value = String(previous);
-									toastStore.push(err instanceof Error ? err.message : String(err), "error");
+									toastStore.pushError(err);
 								}
 							}}>
 								<option value={900}>{t("follows.interval15m")}</option>
@@ -201,7 +201,7 @@
 							<button class="btn btn-sm" disabled={checking === follow.id} onclick={() => checkNow(follow)}>
 								{checking === follow.id ? t("follows.checking") : t("follows.checkNow")}
 							</button>
-							<button class="btn-icon danger" title="Remove" aria-label="Remove" onclick={() => removeFollow(follow)}><svg viewBox="0 0 24 24"><path d="M5 7h14M10 11v6M14 11v6M8 7l1-2h6l1 2" /></svg></button>
+							<button class="btn-icon danger" title={t("follows.remove")} aria-label={t("follows.remove")} onclick={() => removeFollow(follow)}><svg viewBox="0 0 24 24"><path d="M5 7h14M10 11v6M14 11v6M8 7l1-2h6l1 2" /></svg></button>
 						</div>
 					</li>
 				{/each}

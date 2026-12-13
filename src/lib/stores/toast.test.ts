@@ -201,3 +201,22 @@ describe("toast history", () => {
 		expect(toastStore.history).toHaveLength(0);
 	});
 });
+
+describe("pushError", () => {
+	it("uses the message of Error instances", () => {
+		toastStore.pushError(new Error("boom"));
+		expect(toastStore.items[0].message).toBe("boom");
+		expect(toastStore.items[0].kind).toBe("error");
+	});
+
+	it("stringifies non-Error values", () => {
+		toastStore.pushError("plain failure");
+		toastStore.pushError(42);
+		toastStore.pushError(null);
+		expect(toastStore.items.map((t) => t.message)).toEqual([
+			"plain failure",
+			"42",
+			"null",
+		]);
+	});
+});

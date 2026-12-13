@@ -33,7 +33,7 @@
 			open = false;
 			void downloadsStore.refresh();
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 		} finally {
 			busy = false;
 		}
@@ -48,7 +48,7 @@
 		try {
 			await api.dismissRecovery();
 		} catch (e) {
-			toastStore.push(e instanceof Error ? e.message : String(e), "error");
+			toastStore.pushError(e);
 			return;
 		}
 		open = false;

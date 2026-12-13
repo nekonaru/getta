@@ -8,7 +8,7 @@
 	--card-2: #eae6db;
 	--raised: #fffdf8;
 	--text: #1a1d21;
-	--muted: #6b6a63;
+	--muted: #62625b;
 	--border: rgba(26, 29, 33, 0.16);
 	--border-soft: rgba(26, 29, 33, 0.08);
 	--border-strong: rgba(26, 29, 33, 0.32);
@@ -17,11 +17,11 @@
 	--on-accent: #ffffff;
 	--accent-soft: rgba(35, 71, 224, 0.1);
 	--accent-faint: rgba(35, 71, 224, 0.06);
-	--good: #1f7a52;
+	--good: #1b6b48;
 	--good-soft: rgba(31, 122, 82, 0.12);
-	--warn: #a15c07;
+	--warn: #8e5106;
 	--warn-soft: rgba(161, 92, 7, 0.12);
-	--bad: #c03a2b;
+	--bad: #b13528;
 	--bad-soft: rgba(192, 58, 43, 0.1);
 	--kbd: #fffdf8;
 	--kbd-border: rgba(26, 29, 33, 0.28);
