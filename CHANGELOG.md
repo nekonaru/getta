@@ -3,6 +3,25 @@
 All notable changes to Getta are documented here and in `CHANGELOG.id.md`.
 Newest version on top.
 
+## v1.3.0
+
+Toast polish: animated exits, complete success and warning states, screen-reader announcements, and a browsable notification history.
+
+## New features
+
+- **Notification history.** Settings lists the last 20 notifications from this session with their kind and relative time, and can clear them.
+- **Screen-reader announcements.** Browsers that support `ariaNotify` announce errors at high priority and everything else at normal priority, with live regions as fallback.
+
+## Improvements
+
+- **Toast motion.** Toasts now fade out and the stack glides when one leaves, and heights are capped so long messages scroll internally.
+- **Complete toast kinds.** Completed actions across the app show the success check, duplicate findings and expired cookies show warning, and history rows announce their kind to assistive technology.
+- **Test coverage.** Component interaction tests, toast history tests, and locale parity plus duplicate-key guards run in CI.
+
+## Bug fixes
+
+- **Focus after a focused toast leaves.** Focus now moves to the next toast even while the leaving toast is still animating out.
+
 ## v1.2.7
 
 Release-build alignment fix for the Tauri JavaScript and Rust package versions.

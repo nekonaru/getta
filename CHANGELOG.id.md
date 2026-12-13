@@ -3,6 +3,25 @@
 Semua perubahan penting Getta didokumentasikan di sini dan di `CHANGELOG.md`.
 Versi terbaru di atas.
 
+## v1.3.0
+
+Penyempurnaan toast: animasi keluar, status success dan warning yang lengkap, pengumuman screen reader, dan riwayat notifikasi yang bisa dibuka.
+
+## Fitur baru
+
+- **Riwayat notifikasi.** Settings menampilkan 20 notifikasi terakhir dari sesi ini beserta jenis dan waktu relatifnya, dan bisa menghapusnya.
+- **Pengumuman screen reader.** Browser yang mendukung `ariaNotify` mengumumkan error dengan prioritas tinggi dan lainnya dengan prioritas normal, dengan live region sebagai fallback.
+
+## Peningkatan
+
+- **Gerak toast.** Toast kini memudar saat keluar dan tumpukan bergeser mulus ketika satu toast pergi, dan tingginya dibatasi sehingga pesan panjang bergulir di dalam toast.
+- **Jenis toast lengkap.** Aksi selesai di seluruh aplikasi menampilkan centang success, temuan duplikat dan cookie kedaluwarsa menampilkan warning, dan baris riwayat mengumumkan jenisnya ke teknologi bantu.
+- **Cakupan tes.** Tes interaksi komponen, tes riwayat toast, dan penjaga paritas locale plus key duplikat berjalan di CI.
+
+## Perbaikan bug
+
+- **Fokus setelah toast berfokus pergi.** Fokus kini berpindah ke toast berikutnya meskipun toast yang pergi masih dalam animasi keluar.
+
 ## v1.2.7
 
 Perbaikan penyelarasan build rilis untuk versi paket JavaScript dan Rust Tauri.
