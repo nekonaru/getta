@@ -1084,6 +1084,11 @@ select.input {
 	font-family: var(--font-body);
 }
 
+.palette-input:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: -2px;
+}
+
 .palette-list {
 	overflow-y: auto;
 	padding: 8px;

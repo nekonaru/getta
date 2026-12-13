@@ -249,6 +249,11 @@
 		color: var(--muted);
 	}
 
+	.follow-add:focus-within {
+		outline: 2px solid var(--focus);
+		outline-offset: 2px;
+	}
+
 	.follow-list {
 		list-style: none;
 		margin: 0;
