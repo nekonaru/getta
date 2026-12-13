@@ -58,6 +58,10 @@ export interface QueueItemInfo {
 	speed_limit_mbps?: number;
 	group_id?: string | null;
 	after_id?: number | null;
+	expected_sha256?: string | null;
+	preset_id?: string | null;
+	direct?: boolean;
+	filename_template?: string | null;
 }
 
 export interface HistoryEntry {

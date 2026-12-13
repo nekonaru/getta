@@ -79,8 +79,8 @@ pub fn diagnostics_from(data_dir: &std::path::Path, settings: &crate::settings::
     }
 }
 
-pub fn export_queue(state: &AppState, path: &Path) -> std::io::Result<()> {
-    let entries: Vec<QueueBackupEntry> = state
+pub fn queue_backup_entries(state: &AppState) -> Vec<QueueBackupEntry> {
+    state
         .queue
         .snapshot()
         .into_iter()
@@ -94,20 +94,39 @@ pub fn export_queue(state: &AppState, path: &Path) -> std::io::Result<()> {
             priority: info.priority,
             speed_limit_mbps: info.speed_limit_mbps,
             start_at: info.scheduled_at,
-            expected_sha256: None,
+            expected_sha256: info.expected_sha256,
             group_id: info.group_id,
             after_id: info.after_id,
-            preset_id: None,
-            direct: false,
-            filename_template: None,
+            preset_id: info.preset_id,
+            direct: info.direct,
+            filename_template: info.filename_template,
         })
-        .collect();
+        .collect()
+}
+
+pub fn write_queue_backup(entries: &[QueueBackupEntry], path: &Path) -> std::io::Result<()> {
     storage::write_json_atomic(path, &entries)
 }
 
+pub fn export_queue(state: &AppState, path: &Path) -> std::io::Result<()> {
+    let entries = queue_backup_entries(state);
+    write_queue_backup(&entries, path)
+}
+
+pub fn read_queue_backup(path: &Path) -> Result<Vec<QueueBackupEntry>, String> {
+    storage::read_json(path).map_err(|e| format!("Could not read queue file: {e}"))
+}
+
 pub fn import_queue(app: &AppHandle, state: &AppState, path: &Path) -> Result<usize, String> {
-    let entries: Vec<QueueBackupEntry> = storage::read_json(path)
-        .map_err(|e| format!("Could not read queue file: {e}"))?;
+    let entries = read_queue_backup(path)?;
+    import_queue_entries(app, state, entries)
+}
+
+pub fn import_queue_entries(
+    app: &AppHandle,
+    state: &AppState,
+    entries: Vec<QueueBackupEntry>,
+) -> Result<usize, String> {
     if entries.len() > 500 {
         return Err("This file has more than 500 links. Split it first.".to_string());
     }
@@ -130,7 +149,7 @@ pub fn import_queue(app: &AppHandle, state: &AppState, path: &Path) -> Result<us
             after_id: entry.after_id,
             preset_id: entry.preset_id,
             direct: entry.direct,
-            filename_template: None,
+            filename_template: entry.filename_template,
         };
         match state.queue.start_batch_item(app, &options) {
             Ok((_, true, recovery)) => {

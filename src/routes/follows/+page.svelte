@@ -60,7 +60,7 @@
 			follows = follows.map((f) =>
 				f.id === follow.id ? { ...f, last_checked_at: Math.floor(Date.now() / 1000) } : f
 			);
-			void downloadsStore.start();
+			void downloadsStore.refresh();
 		} catch (e) {
 			toastStore.push(e instanceof Error ? e.message : String(e), "error");
 		} finally {
@@ -75,7 +75,7 @@
 			toastStore.push(
 				count > 0 ? t("follows.queued", { count }) : t("follows.none")
 			);
-			void downloadsStore.start();
+			void downloadsStore.refresh();
 			await refresh();
 		} catch (e) {
 			toastStore.push(e instanceof Error ? e.message : String(e), "error");

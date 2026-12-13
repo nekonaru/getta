@@ -128,6 +128,14 @@ pub struct QueueItemInfo {
     pub group_id: Option<String>,
     #[serde(default)]
     pub after_id: Option<u64>,
+    #[serde(default)]
+    pub expected_sha256: Option<String>,
+    #[serde(default)]
+    pub preset_id: Option<String>,
+    #[serde(default)]
+    pub direct: bool,
+    #[serde(default)]
+    pub filename_template: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
