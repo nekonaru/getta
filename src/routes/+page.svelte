@@ -115,7 +115,7 @@
 			const picked = await open({ multiple: false, directory: false, filters: [{ name: "Links", extensions: ["txt", "json", "html", "htm"] }] });
 			if (typeof picked !== "string" || !picked) return;
 			const count = await api.importLinkFile(picked);
-			toastStore.push(t("home.batchImported", { count }), "info");
+			toastStore.push(t("home.batchImported", { count }), "success");
 			await goto("/queue");
 		} catch (e) {
 			toastStore.push(e instanceof Error ? e.message : String(e), "error");
@@ -132,7 +132,7 @@
 			});
 			if (typeof picked !== "string" || !picked) return;
 			const count = await api.importLinksFile(picked);
-			toastStore.push(t("home.imported", { count }), "info");
+			toastStore.push(t("home.imported", { count }), "success");
 			await goto("/queue");
 		} catch (e) {
 			toastStore.push(e instanceof Error ? e.message : String(e), "error");

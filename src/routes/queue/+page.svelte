@@ -63,7 +63,7 @@
 	async function applyBatch() {
 		try {
 			const count = await api.batchQueueUpdate([...batchIds], batchPriority, batchGroup || null);
-			toastStore.push(t("queue.batchApplied", { count }), "info");
+			toastStore.push(t("queue.batchApplied", { count }), "success");
 			batchIds = new Set();
 			await downloadsStore.refresh();
 		} catch (e) {
@@ -80,7 +80,7 @@
 	async function retryFailed() {
 		try {
 			const count = await api.retryAllFailed();
-			toastStore.push(t("queue.retryAllDone", { count }), "info");
+			toastStore.push(t("queue.retryAllDone", { count }), "success");
 			void downloadsStore.refresh();
 		} catch (e) {
 			toastStore.push(e instanceof Error ? e.message : String(e), "error");
@@ -228,7 +228,7 @@
 			});
 			if (!path) return;
 			await api.exportQueue(path);
-			toastStore.push(t("queue.queueExported"));
+			toastStore.push(t("queue.queueExported"), "success");
 		} catch (e) {
 			toastStore.push(e instanceof Error ? e.message : String(e), "error");
 		}
@@ -244,7 +244,7 @@
 			});
 			if (typeof picked !== "string") return;
 			const count = await api.importQueue(picked);
-			toastStore.push(t("queue.queueImported", { count }));
+			toastStore.push(t("queue.queueImported", { count }), "success");
 			void downloadsStore.refresh();
 		} catch (e) {
 			toastStore.push(e instanceof Error ? e.message : String(e), "error");
@@ -268,7 +268,7 @@
 			} else {
 				await api.exportHistoryJson(path);
 			}
-			toastStore.push(t("queue.exportCsvDone"));
+			toastStore.push(t("queue.exportCsvDone"), "success");
 		} catch (e) {
 			toastStore.push(e instanceof Error ? e.message : String(e), "error");
 		}
