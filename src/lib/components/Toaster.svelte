@@ -25,6 +25,9 @@
 	let lastOutsideFocus: HTMLElement | null = null;
 	let prevIds: number[] = [];
 	let reduceMotion = $state(false);
+	const supportsAriaNotify =
+		typeof Element !== "undefined" && "ariaNotify" in Element.prototype;
+	const announced = new Set<number>();
 
 	onMount(() => {
 		const query = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -80,6 +83,34 @@
 		restoreFocus(Math.max(0, index));
 	});
 
+	// Announce new toasts through ariaNotify when the platform supports it.
+	// Where it is missing, the per-toast live roles below do the announcing.
+	$effect(() => {
+		if (!supportsAriaNotify) return;
+		for (const item of toastStore.items) {
+			if (announced.has(item.id)) continue;
+			const el = regionEl?.querySelector<HTMLElement>(`[data-toast-id="${item.id}"]`);
+			if (!el) continue;
+			const target = el as HTMLElement & {
+				ariaNotify?: (
+					message: string,
+					options?: { priority?: "normal" | "high" },
+				) => void;
+			};
+			try {
+				target.ariaNotify?.(item.message, {
+					priority: item.kind === "error" ? "high" : "normal",
+				});
+			} catch {
+				// Announcement is best-effort; never let it break the region.
+			}
+			announced.add(item.id);
+		}
+		for (const id of [...announced]) {
+			if (!toastStore.items.some((item) => item.id === id)) announced.delete(id);
+		}
+	});
+
 	function onToastFocusIn(toast: Toast, event: FocusEvent) {
 		toastStore.pause(toast.id, "focus");
 		const target = event.target;
@@ -121,7 +152,12 @@
 	{#each toastStore.items as toast (toast.id)}
 		<div
 			class="toast {toast.kind}"
-			role={toast.kind === "error" ? "alert" : "status"}
+			data-toast-id={toast.id}
+			role={supportsAriaNotify
+				? undefined
+				: toast.kind === "error"
+					? "alert"
+					: "status"}
 			in:fly={{ y: 12, opacity: 0, duration: reduceMotion ? 0 : 200 }}
 			out:fade={{ duration: reduceMotion ? 0 : 150 }}
 			animate:flip={{ duration: reduceMotion ? 0 : 200 }}
