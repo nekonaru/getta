@@ -62,3 +62,51 @@ pub fn enqueue_links(app: &tauri::AppHandle, links: Vec<String>) -> usize {
     let _ = app.emit("queue-changed", state.queue.snapshot());
     added
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::PathBuf;
+
+    fn temp_file(name: &str, content: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("getta-batch-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join(name);
+        std::fs::write(&path, content).unwrap();
+        path
+    }
+
+    #[test]
+    fn extract_links_reads_text_json_and_html_and_dedupes() {
+        let path = temp_file(
+            "links.txt",
+            "https://a.example/one\nhttps://a.example/one\n\"https://b.example/two\", <https://c.example/three>; not-a-link",
+        );
+        assert_eq!(
+            extract_links(&path).unwrap(),
+            vec![
+                "https://a.example/one".to_string(),
+                "https://b.example/two".to_string(),
+                "https://c.example/three".to_string(),
+            ]
+        );
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn extract_links_caps_at_500() {
+        let content: String = (0..600)
+            .map(|i| format!("https://example.com/{i}\n"))
+            .collect();
+        let path = temp_file("many.txt", &content);
+        assert_eq!(extract_links(&path).unwrap().len(), 500);
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn extract_links_rejects_missing_files() {
+        let missing = std::env::temp_dir().join("getta-batch-does-not-exist.txt");
+        let _ = std::fs::remove_file(&missing);
+        assert!(extract_links(&missing).is_err());
+    }
+}
