@@ -968,7 +968,12 @@ fn notify_webhook(app: &tauri::AppHandle, event: &str, title: &str, url: &str, e
 }
 
 fn in_quiet_hours(start: u32, end: u32) -> bool {
-    let hour = chrono::Local::now().hour();
+    in_quiet_hours_at(chrono::Local::now().hour(), start, end)
+}
+
+/// Pure half-open check, [start, end), that also handles a window crossing
+/// midnight (for example 23 to 7).
+fn in_quiet_hours_at(hour: u32, start: u32, end: u32) -> bool {
     if start == end {
         return false;
     }
@@ -2607,6 +2612,22 @@ mod tests {
 
     fn test_settings() -> crate::settings::AppSettings {
         crate::settings::AppSettings::default()
+    }
+
+    #[test]
+    fn quiet_hours_window_wraps_midnight() {
+        // 23:00 to 07:00
+        assert!(in_quiet_hours_at(23, 23, 7));
+        assert!(in_quiet_hours_at(0, 23, 7));
+        assert!(in_quiet_hours_at(6, 23, 7));
+        assert!(!in_quiet_hours_at(7, 23, 7));
+        assert!(!in_quiet_hours_at(12, 23, 7));
+        // A daytime window does not wrap.
+        assert!(in_quiet_hours_at(9, 9, 17));
+        assert!(!in_quiet_hours_at(17, 9, 17));
+        assert!(!in_quiet_hours_at(8, 9, 17));
+        // Equal bounds disable quiet hours.
+        assert!(!in_quiet_hours_at(10, 10, 10));
     }
 
     #[test]
