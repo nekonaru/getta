@@ -1223,7 +1223,9 @@ async fn run_direct_job(app: tauri::AppHandle, id: u64, generation: u64) {
         }
     }
     let existing = tokio::fs::metadata(&part_path).await.ok().map(|m| m.len()).unwrap_or(0);
-    let mut builder = reqwest::Client::builder().timeout(std::time::Duration::from_secs(300));
+    let mut builder = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(300))
+        .user_agent(concat!("Getta/", env!("CARGO_PKG_VERSION")));
     if !proxy.is_empty() {
         if let Ok(proxy_obj) = reqwest::Proxy::all(&proxy) {
             builder = builder.proxy(proxy_obj);
