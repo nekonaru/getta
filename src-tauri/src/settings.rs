@@ -204,9 +204,12 @@ impl Default for SmartFolder {
 }
 
 /// First matching rule wins. An empty field means no override.
+/// A pattern such as `youtube`, `youtube.com` or `example.com/files` is
+/// matched at host label boundaries, so a redirect parameter or a lookalike
+/// host like `notyoutube.example` never matches.
 fn rule_matches(pattern: &str, url: &str) -> bool {
-    let pattern = pattern.trim().to_ascii_lowercase();
-    if pattern.is_empty() {
+    let raw = pattern.trim().to_ascii_lowercase();
+    if raw.is_empty() {
         return false;
     }
     let Ok(parsed) = url::Url::parse(url) else {
@@ -216,12 +219,26 @@ fn rule_matches(pattern: &str, url: &str) -> bool {
         return false;
     };
     let host = host.trim_start_matches("www.").to_ascii_lowercase();
-    if host == pattern || host.ends_with(&format!(".{pattern}")) || host.contains(&pattern) {
-        return true;
+    let without_scheme = raw
+        .strip_prefix("https://")
+        .or_else(|| raw.strip_prefix("http://"))
+        .unwrap_or(&raw);
+    let (host_pattern, path_pattern) = match without_scheme.split_once('/') {
+        Some((host_part, path_part)) => (host_part, Some(format!("/{}", path_part.trim_end_matches('/')))),
+        None => (without_scheme, None),
+    };
+    let host_matches = host_pattern.is_empty()
+        || host == host_pattern
+        || host.starts_with(&format!("{host_pattern}."))
+        || host.ends_with(&format!(".{host_pattern}"))
+        || host.contains(&format!(".{host_pattern}."));
+    if !host_matches {
+        return false;
     }
-    // A pattern with an explicit path is matched against the full URL, but
-    // only after the host check, so a redirect parameter cannot fake a host.
-    pattern.contains('/') && parsed.to_string().to_ascii_lowercase().contains(&pattern)
+    match path_pattern {
+        Some(path) => parsed.path().to_ascii_lowercase().contains(&path),
+        None => true,
+    }
 }
 
 pub fn resolve_profile<'a>(settings: &'a AppSettings, url: &str) -> Option<&'a DownloadRule> {
@@ -412,4 +429,37 @@ pub fn reset(data_dir: &Path) -> std::io::Result<AppSettings> {
     let fresh = AppSettings::default();
     save(data_dir, &fresh)?;
     Ok(fresh)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rule_matches_host_not_redirect_parameters() {
+        assert!(rule_matches("youtube", "https://www.youtube.com/watch?v=1"));
+        assert!(rule_matches("youtube.com", "https://m.youtube.com/watch?v=1"));
+        // A different host that merely embeds the name must not match.
+        assert!(!rule_matches("youtube", "https://evil.example/?redirect=https://youtube.com/x"));
+        assert!(!rule_matches("youtube", "https://notyoutube.example/watch"));
+        assert!(!rule_matches("", "https://youtube.com/watch"));
+        assert!(!rule_matches("youtube", "not a url"));
+    }
+
+    #[test]
+    fn rule_matches_path_patterns_after_host() {
+        assert!(rule_matches("example.com/files", "https://example.com/files/a.zip"));
+        assert!(!rule_matches("example.com/files", "https://example.com/other/a.zip"));
+    }
+
+    #[test]
+    fn resolve_profile_returns_first_match() {
+        let mut settings = AppSettings::default();
+        settings.download_rules = vec![
+            DownloadRule { id: "1".into(), pattern: "example.com".into(), dir: "A".into(), quality: "720".into(), mode: String::new(), priority: 0, preset_id: String::new() },
+            DownloadRule { id: "2".into(), pattern: "example".into(), dir: "B".into(), quality: String::new(), mode: "audio".into(), priority: 0, preset_id: String::new() },
+        ];
+        let rule = resolve_profile(&settings, "https://example.com/v").expect("first rule wins");
+        assert_eq!(rule.dir, "A");
+    }
 }
