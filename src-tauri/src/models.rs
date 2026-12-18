@@ -166,11 +166,6 @@ pub struct ChannelEntry {
     pub url: String,
 }
 
-#[derive(Clone, Debug, Serialize)]
-pub struct FollowCheckResult {
-    pub enqueued: usize,
-}
-
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct RecoveryEntry {
     pub id: u64,

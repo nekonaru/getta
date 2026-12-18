@@ -56,11 +56,6 @@ pub struct QueueBackupEntry {
 fn default_mode() -> String { "auto".to_string() }
 fn default_quality() -> String { "best".to_string() }
 
-pub fn diagnostics(state: &AppState) -> Diagnostics {
-    let settings = state.settings.lock().map(|s| s.clone()).unwrap_or_default();
-    diagnostics_from(&state.data_dir, &settings)
-}
-
 /// Reads the state files without holding an AppHandle, so the caller can run
 /// it in `spawn_blocking` and keep the async worker free.
 pub fn diagnostics_from(data_dir: &std::path::Path, settings: &crate::settings::AppSettings) -> Diagnostics {
@@ -108,18 +103,8 @@ pub fn write_queue_backup(entries: &[QueueBackupEntry], path: &Path) -> std::io:
     storage::write_json_atomic(path, &entries)
 }
 
-pub fn export_queue(state: &AppState, path: &Path) -> std::io::Result<()> {
-    let entries = queue_backup_entries(state);
-    write_queue_backup(&entries, path)
-}
-
 pub fn read_queue_backup(path: &Path) -> Result<Vec<QueueBackupEntry>, String> {
     storage::read_json(path).map_err(|e| format!("Could not read queue file: {e}"))
-}
-
-pub fn import_queue(app: &AppHandle, state: &AppState, path: &Path) -> Result<usize, String> {
-    let entries = read_queue_backup(path)?;
-    import_queue_entries(app, state, entries)
 }
 
 pub fn import_queue_entries(

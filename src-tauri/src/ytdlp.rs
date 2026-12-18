@@ -11,6 +11,8 @@ const SUMS_URL: &str = "https://github.com/yt-dlp/yt-dlp/releases/latest/downloa
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EngineError {
+    /// Only constructed on Linux, where the FFmpeg installer is unsupported.
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
     NotFound,
     DownloadFailed,
     ChecksumMismatch,
@@ -393,13 +395,11 @@ pub enum LineEvent {
     },
     Destination(String),
     PostProcess(String),
-    PlaylistItem(u32),
     Ignored,
 }
 
 const DOWNLOAD_RE: &str = r"^\[download\]\s+([0-9]+(?:\.[0-9]+)?)%";
 
-const SPEED_RE: &str = r"at\s+([0-9]+(?:\.[0-9]+)?)\s*([KMGTPE]?i?B)/s";
 const ETA_RE: &str = r"ETA\s+([0-9:]+)";
 
 static DOWNLOAD_RE_STATIC: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();

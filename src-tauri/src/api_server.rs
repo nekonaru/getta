@@ -2,7 +2,7 @@
 //! random token is required on every request; the server never binds to a
 //! public interface.
 
-use tauri::{Emitter, Manager};
+use tauri::Manager;
 
 use crate::models::StartOptions;
 
@@ -35,7 +35,7 @@ pub async fn serve(app: tauri::AppHandle, port: u16, token: String) {
 }
 
 async fn handle(app: &tauri::AppHandle, stream: &mut tokio::net::TcpStream, token: &str) {
-    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    use tokio::io::AsyncReadExt;
     let mut buffer = Vec::with_capacity(8192);
     let mut chunk = [0u8; 4096];
     // Read until the header terminator, then keep reading the declared body.
