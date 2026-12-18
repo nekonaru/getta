@@ -3,6 +3,21 @@
 All notable changes to Getta are documented here and in `CHANGELOG.id.md`.
 Newest version on top.
 
+## v1.3.3
+
+Engine install feedback on every platform, current dependencies, and a warning-free Rust build.
+
+## Improvements
+
+- **Current dependencies.** Svelte, SvelteKit, Tauri API and CLI, dialog plugins, fonts, Vitest, sha2, zip, regex and which are updated, and the Tauri JavaScript and Rust minor versions stay aligned.
+- **Cleaner Rust build.** Dead code was removed and the crate now compiles with zero warnings.
+
+## Bug fixes
+
+- **Engine install and update did nothing on Windows.** The staging file lost its `.exe` extension, so the downloaded binary could not be verified and both yt-dlp update and FFmpeg install ended in failure. The staging name now keeps the extension.
+- **No feedback after an engine action.** Settings now reports the installed version, says when the engine is already up to date, and warns when it is still not detected.
+- **Engine section could spin forever.** A failed status load now shows an error with a Retry button instead of a permanent spinner.
+
 ## v1.3.2
 
 Accessibility fixes for dialog focus containment and reduced-motion handling, plus remaining localization leftovers.

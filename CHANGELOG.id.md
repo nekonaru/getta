@@ -3,6 +3,21 @@
 Semua perubahan penting Getta didokumentasikan di sini dan di `CHANGELOG.md`.
 Versi terbaru di atas.
 
+## v1.3.3
+
+Umpan balik pemasangan engine di semua platform, dependensi terkini, dan build Rust tanpa warning.
+
+## Peningkatan
+
+- **Dependensi terkini.** Svelte, SvelteKit, Tauri API dan CLI, plugin dialog, font, Vitest, sha2, zip, regex, dan which diperbarui, dan versi minor Tauri JavaScript serta Rust tetap selaras.
+- **Build Rust lebih bersih.** Kode mati dihapus dan crate kini terkompilasi tanpa warning.
+
+## Perbaikan bug
+
+- **Pemasangan dan pembaruan engine tidak melakukan apa pun di Windows.** File sementara kehilangan ekstensi `.exe`, jadi biner yang diunduh tidak bisa diverifikasi dan update yt-dlp maupun pemasangan FFmpeg berakhir gagal. Nama sementara kini mempertahankan ekstensinya.
+- **Tidak ada umpan balik setelah aksi engine.** Pengaturan kini melaporkan versi terpasang, memberi tahu bila engine sudah versi terbaru, dan memperingatkan bila masih tidak terdeteksi.
+- **Bagian Engine bisa berputar selamanya.** Gagal memuat status kini menampilkan pesan error dengan tombol Coba lagi, bukan spinner permanen.
+
 ## v1.3.2
 
 Perbaikan aksesibilitas untuk penahanan fokus dialog dan penanganan reduced-motion, plus sisa lokalisasi yang tertinggal.
