@@ -86,6 +86,21 @@ pub fn managed_binary(data_dir: &Path) -> PathBuf {
     data_dir.join("bin").join(managed_binary_name())
 }
 
+/// A sibling path for an in-progress install. It keeps the target's
+/// extension on purpose: Windows only executes files that end in `.exe`, so
+/// a staging name without it fails the `-version`/`--version` check.
+fn staging_path(target: &Path, tag: &str) -> PathBuf {
+    let stem = target
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("engine");
+    let name = match target.extension().and_then(|e| e.to_str()) {
+        Some(ext) if !ext.is_empty() => format!("{stem}-{tag}.{ext}"),
+        _ => format!("{stem}-{tag}"),
+    };
+    target.with_file_name(name)
+}
+
 /// Locate a usable yt-dlp: custom override, then the managed copy, then PATH.
 pub fn locate_ytdlp(override_path: Option<&str>, data_dir: &Path) -> Option<PathBuf> {
     if let Some(custom) = override_path {
@@ -221,7 +236,7 @@ pub async fn install_ytdlp(data_dir: &Path) -> Result<PathBuf, EngineError> {
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_nanos())
         .unwrap_or(0);
-    let tmp = target.with_extension(format!("tmp-{}-{nanos}-{suffix}", std::process::id()));
+    let tmp = staging_path(&target, &format!("tmp-{}-{nanos}-{suffix}", std::process::id()));
     let _ = std::fs::remove_file(&tmp);
     std::fs::write(&tmp, &bytes).map_err(|_| EngineError::DownloadFailed)?;
     #[cfg(unix)]
@@ -304,7 +319,7 @@ pub async fn install_ffmpeg(data_dir: &Path) -> Result<PathBuf, EngineError> {
                 continue;
             }
             let dest = bin_dir.join(&leaf);
-            let staging = dest.with_extension("install-tmp");
+            let staging = staging_path(&dest, "install");
             let mut out = std::fs::File::create(&staging).map_err(|_| EngineError::DownloadFailed)?;
             std::io::copy(&mut file, &mut out).map_err(|_| EngineError::DownloadFailed)?;
             drop(out);
@@ -326,7 +341,7 @@ pub async fn install_ffmpeg(data_dir: &Path) -> Result<PathBuf, EngineError> {
                 let _ = std::fs::remove_file(&staging);
                 continue;
             }
-            let _ = std::fs::rename(&staging, &dest);
+            std::fs::rename(&staging, &dest).map_err(|_| EngineError::DownloadFailed)?;
         }
     }
 
@@ -573,6 +588,17 @@ pub fn parse_sums_for_test(sums: &str, file: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn staging_path_keeps_the_executable_extension() {
+        let target = PathBuf::from("bin").join(if cfg!(windows) { "yt-dlp.exe" } else { "yt-dlp" });
+        let staging = staging_path(&target, "tmp-1");
+        if cfg!(windows) {
+            assert_eq!(staging.extension().and_then(|e| e.to_str()), Some("exe"));
+        }
+        assert_eq!(staging.parent(), target.parent());
+        assert_ne!(staging, target);
+    }
 
     #[test]
     fn parse_line_extracts_percent_and_totals() {

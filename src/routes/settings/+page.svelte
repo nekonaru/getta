@@ -11,6 +11,8 @@
 	type Category = "output" | "transfer" | "appearance" | "engine" | "automation" | "data";
 	let category = $state<Category>("output");
 	let engine = $state<EngineStatus | null>(null);
+	let engineError = $state(false);
+	let engineChecking = $state(false);
 	let installBusy = $state<string | null>(null);
 	let patching = $state(false);
 	let inFlight = 0;
@@ -90,10 +92,15 @@
 	}
 
 	async function refreshEngine() {
+		engineChecking = true;
 		try {
 			engine = await api.engineStatus();
+			engineError = false;
 		} catch {
 			engine = null;
+			engineError = true;
+		} finally {
+			engineChecking = false;
 		}
 	}
 
@@ -276,10 +283,20 @@
 	}
 
 	async function installEngine(name: "ytdlp" | "ffmpeg") {
+		if (installBusy) return;
 		installBusy = name;
+		const before = name === "ytdlp" ? engine?.ytdlp.version : engine?.ffmpeg.version;
 		try {
 			await api.engineInstall(name);
 			await refreshEngine();
+			const info = name === "ytdlp" ? engine?.ytdlp : engine?.ffmpeg;
+			if (!info?.found) {
+				toastStore.push(t("settings.installMissing"), "error");
+			} else if (before && info.version === before) {
+				toastStore.push(t("settings.installLatest", { name: info.name, version: info.version ?? "?" }), "info");
+			} else {
+				toastStore.push(t("settings.installDone", { name: info.name, version: info.version ?? "?" }), "success");
+			}
 		} catch (e) {
 			toastStore.pushError(e);
 		} finally {
@@ -611,6 +628,11 @@
 									</button>
 								</div>
 							{/each}
+						{:else if engineError}
+							<div class="row">
+								<span class="muted">{t("settings.engineStatusFailed")}</span>
+								<button class="btn btn-sm" onclick={refreshEngine} disabled={engineChecking}>{t("home.retry")}</button>
+							</div>
 						{:else}
 							<div class="spinner" role="status"></div>
 						{/if}
