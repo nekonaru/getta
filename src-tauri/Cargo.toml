@@ -6,7 +6,6 @@ authors = ["Nicolas Dwi Dharma"]
 edition = "2021"
 license = "MIT"
 repository = "https://github.com/nekonaru/getta"
-homepage = "https://github.com/nekonaru/getta"
 keywords = ["download", "yt-dlp", "media", "desktop", "tauri"]
 categories = ["multimedia::video"]
 

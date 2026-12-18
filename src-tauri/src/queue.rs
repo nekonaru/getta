@@ -84,7 +84,6 @@ struct QueueItem {
     after_id: Option<u64>,
     preset_id: Option<String>,
     direct: bool,
-    post_done: bool,
     /// Partial file created by the native direct downloader.
     part_path: Option<String>,
     filename_template: Option<String>,
@@ -265,7 +264,6 @@ impl QueueManager {
             after_id: options.after_id,
             preset_id: options.preset_id.clone().filter(|s| !s.trim().is_empty()),
             direct: options.direct,
-            post_done: false,
             part_path: None,
             filename_template: options
                 .filename_template
@@ -1553,17 +1551,6 @@ async fn run_job(app: tauri::AppHandle, id: u64, generation: u64) {
                         if let Some(item) = inner.items.iter_mut().find(|i| i.id == id) {
                             if item.generation == generation {
                                 item.phase = Some(phase);
-                            }
-                        }
-                    }
-                    structural_emit = true;
-                }
-                ytdlp::LineEvent::PlaylistItem(index) => {
-                    if let Some(state) = app.try_state::<AppState>() {
-                        let mut inner = state.queue.inner.lock().unwrap_or_else(|e| e.into_inner());
-                        if let Some(item) = inner.items.iter_mut().find(|i| i.id == id) {
-                            if item.generation == generation {
-                                item.phase = Some(format!("item {index}"));
                             }
                         }
                     }
