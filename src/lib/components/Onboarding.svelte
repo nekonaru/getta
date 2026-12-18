@@ -42,7 +42,7 @@
 		}
 	}
 
-	const engineMissing = $derived(engine ? !engine.ytdlp.found || !engine.ffmpeg.found : false);
+	const engineMissing = $derived(engine ? !engine.ytdlp.found : false);
 
 	const engineItems = $derived(
 		engine
@@ -63,10 +63,18 @@
 				try {
 					await api.engineInstall(job);
 				} catch (e) {
-					toastStore.pushError(e);
+					// FFmpeg is optional, so its failure must not look like a
+					// broken setup. yt-dlp errors are still reported.
+					if (job === "ytdlp") toastStore.pushError(e);
+					else toastStore.push(`${t("settings.ffmpeg")}: ${e instanceof Error ? e.message : String(e)}`, "warning");
 				}
 			}
 			await refreshEngine();
+			if (engine?.ytdlp.found) {
+				toastStore.push(t("settings.installDone", { name: "yt-dlp", version: engine.ytdlp.version ?? "?" }), "success");
+			} else {
+				toastStore.push(t("settings.installMissing"), "error");
+			}
 		} finally {
 			installBusy = false;
 		}
