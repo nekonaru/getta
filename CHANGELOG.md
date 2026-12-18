@@ -3,6 +3,20 @@
 All notable changes to Getta are documented here and in `CHANGELOG.id.md`.
 Newest version on top.
 
+## v1.3.4
+
+Correct rule matching and a smoother first-run engine setup.
+
+## Improvements
+
+- **Rule matching is tested.** Host-boundary matching and the quiet-hours window now have unit tests, including a window that crosses midnight.
+
+## Bug fixes
+
+- **Download rules matched lookalike hosts.** A pattern like `youtube` no longer applies to `notyoutube.example` or to a redirect parameter. Matching now uses host label boundaries, and a rule path is checked against the URL path only.
+- **Onboarding required FFmpeg.** Only yt-dlp is required now, so Linux users without the distro FFmpeg package can finish setup. FFmpeg failures are shown as a warning instead of an error.
+- **Onboarding gave no install result.** It now confirms the installed yt-dlp version or reports that the engine is still missing.
+
 ## v1.3.3
 
 Engine install feedback on every platform, current dependencies, and a warning-free Rust build.
