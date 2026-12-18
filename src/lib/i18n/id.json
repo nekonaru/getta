@@ -480,7 +480,11 @@
 		"newSmartFolder": "Folder pintar baru",
 		"videoQuality": "Kualitas",
 		"activeProfile": "Aktif",
-		"bucketAdded": "Ditambahkan {date}"
+		"bucketAdded": "Ditambahkan {date}",
+		"installDone": "{name} {version} terpasang",
+		"installLatest": "{name} sudah versi terbaru ({version})",
+		"installMissing": "Mesin masih tidak terdeteksi setelah pemasangan.",
+		"engineStatusFailed": "Status mesin tidak bisa dimuat."
 	},
 	"about": {
 		"tagline": "Setiap tautan, terkirim.",
