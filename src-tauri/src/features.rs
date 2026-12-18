@@ -421,3 +421,21 @@ pub fn diagnostic_bundle(data_dir: &Path, dest: &Path, health: &HealthReport) ->
     zip.finish().map_err(|e| e.to_string())?;
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sanitize_segment_removes_unsafe_characters() {
+        assert_eq!(sanitize_segment("a/b:c*?"), "a_b_c__");
+        assert_eq!(sanitize_segment("...hidden..."), "hidden");
+        assert_eq!(sanitize_segment("  spaced name  "), "spaced name");
+        assert_eq!(sanitize_segment(""), "");
+    }
+
+    #[test]
+    fn sanitize_segment_caps_length() {
+        assert_eq!(sanitize_segment(&"x".repeat(300)).len(), 140);
+    }
+}
