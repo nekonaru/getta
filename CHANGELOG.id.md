@@ -3,6 +3,20 @@
 Semua perubahan penting Getta didokumentasikan di sini dan di `CHANGELOG.md`.
 Versi terbaru di atas.
 
+## v1.3.4
+
+Pencocokan aturan yang benar dan penyiapan engine pertama kali yang lebih lancar.
+
+## Peningkatan
+
+- **Pencocokan aturan diuji.** Pencocokan pada batas host dan jendela jam hening kini punya unit test, termasuk jendela yang melewati tengah malam.
+
+## Perbaikan bug
+
+- **Aturan unduhan cocok ke host mirip.** Pola seperti `youtube` tidak lagi berlaku untuk `notyoutube.example` atau untuk parameter redirect. Pencocokan kini memakai batas label host, dan jalur aturan diperiksa hanya terhadap path URL.
+- **Onboarding mewajibkan FFmpeg.** Kini hanya yt-dlp yang wajib, jadi pengguna Linux tanpa paket FFmpeg distro bisa menyelesaikan penyiapan. Kegagalan FFmpeg ditampilkan sebagai peringatan, bukan error.
+- **Onboarding tidak memberi hasil pemasangan.** Kini dikonfirmasi versi yt-dlp terpasang atau dilaporkan bahwa engine masih belum ada.
+
 ## v1.3.3
 
 Umpan balik pemasangan engine di semua platform, dependensi terkini, dan build Rust tanpa warning.
