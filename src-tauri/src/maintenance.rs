@@ -104,6 +104,11 @@ pub fn write_queue_backup(entries: &[QueueBackupEntry], path: &Path) -> std::io:
 }
 
 pub fn read_queue_backup(path: &Path) -> Result<Vec<QueueBackupEntry>, String> {
+    if let Ok(meta) = std::fs::metadata(path) {
+        if meta.len() > 10 * 1024 * 1024 {
+            return Err("Queue file is too large.".to_string());
+        }
+    }
     storage::read_json(path).map_err(|e| format!("Could not read queue file: {e}"))
 }
 
@@ -119,13 +124,24 @@ pub fn import_queue_entries(
     let mut skipped = 0usize;
     let mut recovery_entries = Vec::new();
     for entry in entries {
+        // Never trust an imported manifest for paths or templates. A bad
+        // output folder is dropped, and so is a template with parent
+        // traversal or an absolute path.
+        let output_dir = entry
+            .output_dir
+            .filter(|dir| std::path::Path::new(dir.trim()).is_dir());
+        let filename_template = entry.filename_template.filter(|tpl| {
+            !tpl.contains("..")
+                && !std::path::Path::new(tpl).is_absolute()
+                && !tpl.contains(':')
+        });
         let options = crate::models::StartOptions {
             url: entry.url.clone(),
             download_mode: crate::models::DownloadMode::parse(&entry.download_mode).as_str().to_string(),
             quality: entry.quality,
             format_id: entry.format_id,
             playlist_items: entry.playlist_items,
-            output_dir: entry.output_dir,
+            output_dir,
             start_at: entry.start_at,
             priority: entry.priority,
             speed_limit_mbps: entry.speed_limit_mbps,
@@ -134,7 +150,7 @@ pub fn import_queue_entries(
             after_id: entry.after_id,
             preset_id: entry.preset_id,
             direct: entry.direct,
-            filename_template: entry.filename_template,
+            filename_template,
         };
         match state.queue.start_batch_item(app, &options) {
             Ok((_, true, recovery)) => {
