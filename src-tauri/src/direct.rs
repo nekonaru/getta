@@ -1,6 +1,42 @@
 //! Helpers for native direct-file downloads.
 
+use std::path::{Path, PathBuf};
+
 use url::Url;
+
+/// Pick a path that does not exist yet by adding a numeric suffix, like a
+/// browser does. A direct download never overwrites an existing file.
+pub fn unique_path(dir: &Path, name: &str) -> PathBuf {
+    let candidate = dir.join(name);
+    if !candidate.exists() {
+        return candidate;
+    }
+    let path = Path::new(name);
+    let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("file");
+    let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
+    for n in 1..1000 {
+        let next = if ext.is_empty() {
+            format!("{stem} ({n})")
+        } else {
+            format!("{stem} ({n}).{ext}")
+        };
+        let candidate = dir.join(next);
+        if !candidate.exists() {
+            return candidate;
+        }
+    }
+    dir.join(format!("{stem}-{}.{ext}", crate::queue::now_secs()))
+}
+
+/// Partial file for one queue item. The id keeps two items that resolve to
+/// the same final name from writing the same `.part` file.
+pub fn part_path(final_path: &Path, id: u64) -> PathBuf {
+    let name = final_path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("file");
+    final_path.with_file_name(format!("{name}.{id}.part"))
+}
 
 /// Derive a safe file name from a URL path or its query string.
 pub fn filename_from_url(raw: &str) -> String {
@@ -97,6 +133,29 @@ mod tests {
         let traversal = filename_from_url("https://example.com/..%2F..%2Fsecret.mp4");
         assert!(!traversal.contains('/') && !traversal.contains('\\'), "got {traversal}");
         assert_eq!(traversal, "_.._secret.mp4");
+    }
+
+    #[test]
+    fn unique_path_never_overwrites() {
+        let dir = std::env::temp_dir().join(format!("getta-direct-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let first = unique_path(&dir, "clip.mp4");
+        assert_eq!(first.file_name().unwrap(), "clip.mp4");
+        std::fs::write(&first, b"x").unwrap();
+        let second = unique_path(&dir, "clip.mp4");
+        assert_eq!(second.file_name().unwrap(), "clip (1).mp4");
+        assert_ne!(first, second);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn part_path_is_per_item() {
+        let final_path = PathBuf::from("out").join("clip.mp4");
+        let a = part_path(&final_path, 1);
+        let b = part_path(&final_path, 2);
+        assert_ne!(a, b);
+        assert_eq!(a.file_name().unwrap(), "clip.mp4.1.part");
+        assert_eq!(a.parent(), final_path.parent());
     }
 
     #[test]
