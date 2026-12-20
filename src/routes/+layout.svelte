@@ -101,13 +101,16 @@
 			await enqueueFromClipboardText(raw);
 		};
 		const handleDeepUrl = (raw: string) => {
-			const decoded = (() => {
-				try {
-					return decodeURIComponent(raw.replace(/^getta:\/\//, ""));
-				} catch {
-					return raw.replace(/^getta:\/\//, "");
-				}
-			})();
+			// Only getta:// links are percent-encoded. Decoding a plain URL
+			// would turn %26 or %3F inside its query into different characters.
+			if (!raw.startsWith("getta://")) return handleEnqueue(raw);
+			const stripped = raw.replace(/^getta:\/\//, "");
+			let decoded = stripped;
+			try {
+				decoded = decodeURIComponent(stripped);
+			} catch {
+				/* keep the raw text */
+			}
 			return handleEnqueue(decoded);
 		};
 

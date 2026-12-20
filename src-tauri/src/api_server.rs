@@ -121,11 +121,19 @@ async fn handle(app: &tauri::AppHandle, stream: &mut tokio::net::TcpStream) {
         }
     }
     let request = String::from_utf8_lossy(&buffer).to_string();
-    let authorized = request.lines().any(|line| {
-        line.to_ascii_lowercase()
-            .starts_with("authorization:")
-            && line.contains(&token)
-    });
+    let provided = request
+        .lines()
+        .find(|line| line.to_ascii_lowercase().starts_with("authorization:"))
+        .and_then(|line| line.split_once(':'))
+        .map(|(_, value)| value.trim())
+        .map(|value| {
+            value
+                .strip_prefix("Bearer ")
+                .or_else(|| value.strip_prefix("bearer "))
+                .unwrap_or(value)
+        })
+        .unwrap_or("");
+    let authorized = constant_time_eq(provided.as_bytes(), token.as_bytes());
     let (status, body): (u16, String) = if !authorized {
         (401, "{\"error\":\"unauthorized\"}".to_string())
     } else if request.starts_with("GET /status") {
@@ -183,6 +191,18 @@ async fn handle(app: &tauri::AppHandle, stream: &mut tokio::net::TcpStream) {
     respond(stream, status, &body).await;
 }
 
+/// Compare without leaking where the first difference is.
+fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut diff = 0u8;
+    for (x, y) in a.iter().zip(b) {
+        diff |= x ^ y;
+    }
+    diff == 0
+}
+
 async fn respond(stream: &mut tokio::net::TcpStream, status: u16, body: &str) {
     use tokio::io::AsyncWriteExt;
     let reason = if status == 200 {
@@ -196,4 +216,18 @@ async fn respond(stream: &mut tokio::net::TcpStream, status: u16, body: &str) {
     );
     let _ = stream.write_all(response.as_bytes()).await;
     let _ = stream.flush().await;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn constant_time_eq_compares_exactly() {
+        assert!(constant_time_eq(b"abc", b"abc"));
+        assert!(!constant_time_eq(b"abc", b"abd"));
+        assert!(!constant_time_eq(b"abc", b"ab"));
+        assert!(!constant_time_eq(b"", b"a"));
+        assert!(constant_time_eq(b"", b""));
+    }
 }

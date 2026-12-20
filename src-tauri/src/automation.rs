@@ -87,10 +87,20 @@ pub async fn poll_watch_folder(app: tauri::AppHandle) {
             {
                 continue;
             }
+            // Wait until the file stops changing: a writer may still be
+            // appending links to it.
+            let stable = std::fs::metadata(&path)
+                .and_then(|m| m.modified())
+                .ok()
+                .and_then(|m| m.elapsed().ok())
+                .map(|age| age.as_secs() >= 5)
+                .unwrap_or(false);
+            if !stable {
+                continue;
+            }
             let Ok(text) = std::fs::read_to_string(&path) else {
-                record_error(&app);
-                let done = path.with_extension("done.txt");
-                let _ = std::fs::rename(&path, &done);
+                // Leave it in place: it may be locked by the writer right now.
+                tracing::warn!("watch folder could not read {}", path.display());
                 continue;
             };
             let mut queued = 0usize;

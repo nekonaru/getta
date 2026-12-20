@@ -205,8 +205,10 @@ impl Default for SmartFolder {
 
 /// First matching rule wins. An empty field means no override.
 /// A pattern such as `youtube`, `youtube.com` or `example.com/files` is
-/// matched at host label boundaries, so a redirect parameter or a lookalike
-/// host like `notyoutube.example` never matches.
+/// matched at host label boundaries, so a redirect parameter or a glued
+/// lookalike host like `notyoutube.example` never matches. A bare label
+/// still matches at any label position (needed for `m.youtube.com`), so use
+/// a full domain when an attacker-controlled subdomain must not match.
 fn rule_matches(pattern: &str, url: &str) -> bool {
     let raw = pattern.trim().to_ascii_lowercase();
     if raw.is_empty() {
@@ -442,6 +444,10 @@ mod tests {
         // A different host that merely embeds the name must not match.
         assert!(!rule_matches("youtube", "https://evil.example/?redirect=https://youtube.com/x"));
         assert!(!rule_matches("youtube", "https://notyoutube.example/watch"));
+        // A bare label matches at any label boundary by design. A full
+        // domain is the strict form.
+        assert!(rule_matches("youtube", "https://youtube.evil.example/watch"));
+        assert!(!rule_matches("youtube.com", "https://youtube.evil.example/watch"));
         assert!(!rule_matches("", "https://youtube.com/watch"));
         assert!(!rule_matches("youtube", "not a url"));
     }

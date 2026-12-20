@@ -1,4 +1,4 @@
-//! Diagnostics and queue import/export, added in v0.14.0.
+//! Diagnostics and queue import/export.
 
 use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
