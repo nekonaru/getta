@@ -15,7 +15,7 @@ use crate::AppState;
 #[tauri::command]
 pub async fn analyze_url(app: AppHandle, url: String) -> Result<Analysis, String> {
     let resolved = maybe_resolve(&app, &url).await;
-    crate::queue::analyze(&app, &resolved).await
+    crate::analyze::analyze(&app, &resolved).await
 }
 
 async fn maybe_resolve(app: &AppHandle, url: &str) -> String {
@@ -35,7 +35,7 @@ pub async fn run_tool(
     app: AppHandle,
     request: crate::models::ToolRequest,
 ) -> Result<String, String> {
-    crate::queue::run_tool(&app, request).await
+    crate::tools::run_tool(&app, request).await
 }
 
 #[tauri::command]

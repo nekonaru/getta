@@ -318,10 +318,18 @@ pub async fn install_ffmpeg(data_dir: &Path) -> Result<PathBuf, EngineError> {
     #[cfg(windows)]
     const FFMPEG_SUMS_URL: &str =
         "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/latest/checksums.sha256";
+    // evermeet.cx publishes GPG signatures, not checksums, so the release
+    // version and SHA-256 are pinned here. Update both when moving to a new
+    // release.
     #[cfg(target_os = "macos")]
     let urls = vec![
-        "https://evermeet.cx/ffmpeg/getrelease/zip?unlink=1",
-        "https://evermeet.cx/ffprobe/getrelease/zip?unlink=1",
+        "https://evermeet.cx/ffmpeg/ffmpeg-9.1.zip",
+        "https://evermeet.cx/ffmpeg/ffprobe-9.1.zip",
+    ];
+    #[cfg(target_os = "macos")]
+    const PINNED_SHA256: [&str; 2] = [
+        "9962f7b3c01af9ac89673c91df9ef998343a280ac0857c295e2d2a301820598a",
+        "fe81b028c213d6387a5c6b315692b3ceddcd31eb6dae55bbcae257a862573918",
     ];
 
     #[cfg(windows)]
@@ -347,9 +355,10 @@ pub async fn install_ffmpeg(data_dir: &Path) -> Result<PathBuf, EngineError> {
             }
         }
         #[cfg(target_os = "macos")]
-        if let Some(expected) = macos_zip_size(url).await {
-            if size != expected {
-                tracing::warn!("FFmpeg archive size mismatch: expected {expected}, got {size}");
+        {
+            let expected = PINNED_SHA256[index];
+            if !checksum.eq_ignore_ascii_case(expected) {
+                tracing::warn!("FFmpeg checksum mismatch for {url}: expected {expected}, got {checksum}");
                 let _ = std::fs::remove_file(&zip_path);
                 return Err(EngineError::ChecksumMismatch);
             }
@@ -420,18 +429,6 @@ pub async fn install_ffmpeg(data_dir: &Path) -> Result<PathBuf, EngineError> {
     }
     Ok(ffmpeg)
     }
-}
-
-/// evermeet.cx publishes GPG signatures, not checksums. The info API does
-/// report the exact size of the current snapshot, which catches truncation
-/// or a mismatched mirror before the binary is executed.
-#[cfg(target_os = "macos")]
-async fn macos_zip_size(url: &str) -> Option<u64> {
-    let name = if url.contains("ffprobe") { "ffprobe" } else { "ffmpeg" };
-    let info = format!("https://evermeet.cx/ffmpeg/info/{name}/snapshot");
-    let bytes = fetch_bytes(&info).await.ok()?;
-    let value: serde_json::Value = serde_json::from_slice(&bytes).ok()?;
-    value.get("download")?.get("zip")?.get("size")?.as_u64()
 }
 
 pub fn version_of(path: &Path, args: &[&str]) -> Option<String> {

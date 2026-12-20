@@ -3,6 +3,7 @@
 //! Getta is an original implementation. Nothing in this crate is derived
 //! from any other downloader project.
 
+mod analyze;
 mod api_server;
 mod automation;
 mod batch;
@@ -15,10 +16,12 @@ mod history;
 mod maintenance;
 mod models;
 mod platform;
+mod process;
 mod queue;
 mod recovery;
 mod settings;
 mod storage;
+mod tools;
 mod tray;
 mod ytdlp;
 
