@@ -147,7 +147,8 @@ pub fn import_queue_entries(
             speed_limit_mbps: entry.speed_limit_mbps,
             expected_sha256: entry.expected_sha256,
             group_id: entry.group_id,
-            after_id: entry.after_id,
+            // Item ids are regenerated, so a saved dependency is dropped.
+            after_id: None,
             preset_id: entry.preset_id,
             direct: entry.direct,
             filename_template,

@@ -22,7 +22,7 @@
     "preview": "vite preview",
     "check": "svelte-kit sync && svelte-check --workspace . --tsconfig ./tsconfig.json --fail-on-warnings",
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
-    "test": "vitest run",
+    "test": "svelte-kit sync && vitest run",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build"

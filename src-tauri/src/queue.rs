@@ -1033,10 +1033,13 @@ fn build_args(
         "after_move:GettaFile:%(filepath)s".to_string(),
     ];
 
+    // yt-dlp expands %(...)s in -o, so a literal % in the folder name must
+    // be escaped or "Video 50%" would corrupt or change the template.
+    let safe_dir = output_dir.replace('%', "%%");
     let template = if settings.organize_by_platform {
-        format!("{output_dir}/%(extractor_key)s/{}", settings.filename_template)
+        format!("{safe_dir}/%(extractor_key)s/{}", settings.filename_template)
     } else {
-        format!("{output_dir}/{}", settings.filename_template)
+        format!("{safe_dir}/{}", settings.filename_template)
     };
     args.push("-o".to_string());
     args.push(template);

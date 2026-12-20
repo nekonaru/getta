@@ -147,6 +147,21 @@ fn automation_allowed(app: &tauri::AppHandle) -> bool {
         .unwrap_or(false)
 }
 
+/// A successful cycle means the previous failures were transient. Clear the
+/// counter so occasional offline moments cannot accumulate into safe mode.
+fn record_success(app: &tauri::AppHandle) {
+    let Some(state) = app.try_state::<crate::AppState>() else { return };
+    let updated = {
+        let mut settings = state.settings.lock().unwrap_or_else(|e| e.into_inner());
+        if settings.automation_errors == 0 {
+            return;
+        }
+        settings.automation_errors = 0;
+        settings.clone()
+    };
+    let _ = crate::settings::save(&state.data_dir, &updated);
+}
+
 fn record_error(app: &tauri::AppHandle) {
     let Some(state) = app.try_state::<crate::AppState>() else { return };
     let updated = {
@@ -179,6 +194,7 @@ pub async fn poll_rss(app: tauri::AppHandle) {
                 record_error(&app);
                 continue;
             };
+            record_success(&app);
             let links = extract_rss_links(&text);
             let mut new_seen = feed.seen.clone();
             let mut queued = 0usize;

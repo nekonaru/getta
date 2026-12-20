@@ -151,6 +151,7 @@ pub fn locate_ffmpeg(override_path: Option<&str>, data_dir: &Path) -> Option<Pat
 
 fn engine_client() -> Client {
     Client::builder()
+        .timeout(std::time::Duration::from_secs(120))
         .user_agent(concat!("getta/", env!("CARGO_PKG_VERSION")))
         .build()
         .expect("engine HTTP client must build")
