@@ -111,3 +111,67 @@ pub fn remove(data_dir: &Path, id: &str) -> std::io::Result<bool> {
     storage::write_json_atomic(&history_path(data_dir), &kept)?;
     Ok(removed)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn entry(id: &str, error: Option<&str>) -> HistoryEntry {
+        HistoryEntry {
+            id: id.to_string(),
+            url: "https://example.com/v".to_string(),
+            platform: "Web".to_string(),
+            title: "a, b".to_string(),
+            file_path: Some("C:/media/clip.mp4".to_string()),
+            file_size_bytes: Some(1024),
+            success: error.is_none(),
+            error: error.map(str::to_string),
+            completed_at: 0,
+            thumbnail_url: None,
+            quality: None,
+            download_mode: None,
+            tags: Vec::new(),
+            rating: 0,
+            note: String::new(),
+            favorite: false,
+            watch_later: false,
+        }
+    }
+
+    #[test]
+    fn csv_cell_neutralises_formulas_and_quotes() {
+        assert_eq!(csv_cell("=1+1"), "'=1+1");
+        assert_eq!(csv_cell("+cmd"), "'+cmd");
+        assert_eq!(csv_cell("-2"), "'-2");
+        assert_eq!(csv_cell("@x"), "'@x");
+        assert_eq!(csv_cell("plain"), "plain");
+        assert_eq!(csv_cell("a,b"), "\"a,b\"");
+        assert_eq!(csv_cell("say \"hi\""), "\"say \"\"hi\"\"\"");
+    }
+
+    #[test]
+    fn export_csv_escapes_untrusted_fields() {
+        let dir = std::env::temp_dir().join(format!("getta-history-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let dest = dir.join("history.csv");
+        push(&dir, entry("1", Some("=HYPERLINK(\"x\")")));
+        export_csv(&dir, &dest).unwrap();
+        let text = std::fs::read_to_string(&dest).unwrap();
+        assert!(text.contains("\"'=HYPERLINK"), "formula must be quoted: {text}");
+        assert!(text.contains("\"a, b\""), "comma field must be quoted: {text}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn history_is_capped() {
+        let dir = std::env::temp_dir().join(format!("getta-cap-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        for i in 0..(HISTORY_CAP + 5) {
+            push(&dir, entry(&i.to_string(), None));
+        }
+        assert_eq!(list(&dir).len(), HISTORY_CAP);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
