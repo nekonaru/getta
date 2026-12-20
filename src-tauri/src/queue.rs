@@ -1692,11 +1692,62 @@ async fn run_job(app: tauri::AppHandle, id: u64, generation: u64) {
                         },
                     );
                 }
+                // Optional post-download move or copy runs first so every
+                // history row points at the file's real location.
+                let (post_action, post_dir) = state
+                    .settings
+                    .lock()
+                    .map(|s| (s.post_action.clone(), s.post_action_dir.clone()))
+                    .unwrap_or_default();
+                let relocate = matches!(post_action.as_str(), "move" | "copy")
+                    && !post_dir.trim().is_empty();
+                if relocate {
+                    let _ = std::fs::create_dir_all(post_dir.trim());
+                }
                 for path in &paths {
-                    if std::path::Path::new(path).is_file() {
-                        let _ = app.asset_protocol_scope().allow_file(path);
+                    let mut path = path.clone();
+                    if relocate {
+                        let source = std::path::PathBuf::from(&path);
+                        if let Some(name) = source
+                            .file_name()
+                            .and_then(|n| n.to_str())
+                            .map(str::to_string)
+                        {
+                            let base = std::path::PathBuf::from(post_dir.trim());
+                            let target = crate::direct::unique_path(&base, &name);
+                            let action = post_action.clone();
+                            let moved = tokio::task::spawn_blocking(move || {
+                                if action == "move" {
+                                    if std::fs::rename(&source, &target).is_ok() {
+                                        return Some(target);
+                                    }
+                                    // Different drive or volume: copy, then
+                                    // remove the source only on success.
+                                    if std::fs::copy(&source, &target).is_ok()
+                                        && std::fs::remove_file(&source).is_ok()
+                                    {
+                                        return Some(target);
+                                    }
+                                    None
+                                } else if std::fs::copy(&source, &target).is_ok() {
+                                    Some(target)
+                                } else {
+                                    None
+                                }
+                            })
+                            .await
+                            .ok()
+                            .flatten();
+                            if let Some(moved) = moved {
+                                let _ = app.asset_protocol_scope().allow_file(&moved);
+                                path = moved.to_string_lossy().into_owned();
+                            }
+                        }
                     }
-                    let size = std::fs::metadata(path).ok().map(|m| m.len());
+                    if std::path::Path::new(&path).is_file() {
+                        let _ = app.asset_protocol_scope().allow_file(&path);
+                    }
+                    let size = std::fs::metadata(&path).ok().map(|m| m.len());
                     history::push(
                         &state.data_dir,
                         crate::models::HistoryEntry {
@@ -1719,34 +1770,6 @@ async fn run_job(app: tauri::AppHandle, id: u64, generation: u64) {
                             watch_later: false,
                         },
                     );
-                }
-                // Optional post-download move or copy. The history row still
-                // points at the original path so removal stays predictable.
-                let (post_action, post_dir) = state
-                    .settings
-                    .lock()
-                    .map(|s| (s.post_action.clone(), s.post_action_dir.clone()))
-                    .unwrap_or_default();
-                if matches!(post_action.as_str(), "move" | "copy") && !post_dir.trim().is_empty() {
-                    let base = std::path::PathBuf::from(post_dir.trim());
-                    if std::fs::create_dir_all(&base).is_ok() {
-                        for path in &paths {
-                            let source = std::path::PathBuf::from(path);
-                            let Some(name) = source.file_name() else { continue };
-                            let target = base.join(name);
-                            if target == source {
-                                continue;
-                            }
-                            let result = if post_action == "move" {
-                                std::fs::rename(&source, &target)
-                            } else {
-                                std::fs::copy(&source, &target).map(|_| ())
-                            };
-                            if result.is_ok() {
-                                let _ = app.asset_protocol_scope().allow_file(&target);
-                            }
-                        }
-                    }
                 }
                 let _ = recovery::remove(&state.data_dir, id);
             }
