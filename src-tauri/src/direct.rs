@@ -70,7 +70,28 @@ pub fn filename_from_url(raw: &str) -> String {
     if trimmed.is_empty() {
         fallback
     } else {
-        trimmed.chars().take(180).collect()
+        let capped: String = trimmed.chars().take(180).collect();
+        avoid_reserved_name(capped)
+    }
+}
+
+/// CON, NUL, COM1 and friends are device names on Windows, so a file called
+/// `CON.mp4` cannot be created. Prefix such names.
+fn avoid_reserved_name(name: String) -> String {
+    const RESERVED: &[&str] = &[
+        "con", "prn", "aux", "nul", "com1", "com2", "com3", "com4", "com5", "com6", "com7",
+        "com8", "com9", "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9",
+    ];
+    let stem = name
+        .split('.')
+        .next()
+        .unwrap_or("")
+        .trim()
+        .to_ascii_lowercase();
+    if RESERVED.contains(&stem.as_str()) {
+        format!("_{name}")
+    } else {
+        name
     }
 }
 
@@ -156,6 +177,13 @@ mod tests {
         assert_ne!(a, b);
         assert_eq!(a.file_name().unwrap(), "clip.mp4.1.part");
         assert_eq!(a.parent(), final_path.parent());
+    }
+
+    #[test]
+    fn filename_from_url_avoids_windows_device_names() {
+        assert_eq!(filename_from_url("https://example.com/CON.mp4"), "_CON.mp4");
+        assert_eq!(filename_from_url("https://example.com/com1.txt"), "_com1.txt");
+        assert_eq!(filename_from_url("https://example.com/console.mp4"), "console.mp4");
     }
 
     #[test]

@@ -247,7 +247,19 @@ pub async fn check_and_enqueue(app: &AppHandle, id: &str) -> Result<usize, Strin
         .ok_or_else(|| "Follow not found.".to_string())?;
 
     let target = channel_target(&follow.url);
-    let value = fetch_flat_playlist(app, &target).await?;
+    let value = match fetch_flat_playlist(app, &target).await {
+        Ok(value) => value,
+        Err(e) => {
+            // Record the attempt so the per-channel interval backs off
+            // instead of retrying every few minutes after a failure.
+            let mut updated = list(&data_dir);
+            if let Some(current) = updated.iter_mut().find(|f| f.id == follow.id) {
+                current.last_checked_at = Some(now_secs());
+            }
+            let _ = save(&data_dir, &updated);
+            return Err(e);
+        }
+    };
     let (_title, entries) = entries_from_json(&value);
 
     // The channel may have been removed while yt-dlp was fetching. Stop
@@ -299,15 +311,24 @@ pub async fn check_and_enqueue(app: &AppHandle, id: &str) -> Result<usize, Strin
         // offered again on the next check instead of being lost forever.
         if started {
             enqueued += 1;
-            new_seen.push(entry.id.clone());
+            // Put new ids in front: the list is read newest first, so
+            // trimming keeps the newest entries instead of dropping them.
+            new_seen.insert(0, entry.id.clone());
         }
     }
 
-    // Bound the baseline file; the newest entries stay.
+    // Bound the baseline file while keeping the newest ids.
     let cap = 200usize;
-    if new_seen.len() > cap {
-        new_seen = new_seen.split_off(new_seen.len() - cap);
+    let mut deduped: Vec<String> = Vec::new();
+    for id in new_seen {
+        if !deduped.contains(&id) {
+            deduped.push(id);
+        }
+        if deduped.len() >= cap {
+            break;
+        }
     }
+    new_seen = deduped;
     // Re-read the file now. A settings toggle during the 45s fetch may have
     // changed this record; overwrite only the fields this check owns.
     let mut updated = list(&data_dir);
