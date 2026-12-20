@@ -157,12 +157,6 @@ fn engine_client() -> Client {
         .expect("engine HTTP client must build")
 }
 
-fn sha256_hex(bytes: &[u8]) -> String {
-    use sha2::Digest;
-    let digest = sha2::Sha256::digest(bytes);
-    hex::encode(digest)
-}
-
 fn parse_sums(sums: &str, wanted_file: &str) -> Option<String> {
     for line in sums.lines() {
         let mut parts = line.split_whitespace();
@@ -196,6 +190,39 @@ async fn fetch_bytes(url: &str) -> Result<Vec<u8>, EngineError> {
         .map_err(|_| EngineError::DownloadFailed)
 }
 
+/// Stream a URL to a file while hashing it, so a large engine archive never
+/// has to fit in memory. Returns the byte count and SHA-256.
+async fn fetch_to_file(url: &str, path: &Path) -> Result<(u64, String), EngineError> {
+    use futures::StreamExt;
+    use sha2::Digest;
+    use tokio::io::AsyncWriteExt;
+
+    let response = engine_client().get(url).send().await.map_err(|e| {
+        tracing::warn!("engine download failed for {url}: {e}");
+        EngineError::DownloadFailed
+    })?;
+    if !response.status().is_success() {
+        tracing::warn!("engine download for {url} returned {}", response.status());
+        return Err(EngineError::DownloadFailed);
+    }
+    let mut file = tokio::fs::File::create(path)
+        .await
+        .map_err(|_| EngineError::DownloadFailed)?;
+    let mut hasher = sha2::Sha256::new();
+    let mut size = 0u64;
+    let mut stream = response.bytes_stream();
+    while let Some(chunk) = stream.next().await {
+        let chunk = chunk.map_err(|_| EngineError::DownloadFailed)?;
+        hasher.update(&chunk);
+        file.write_all(&chunk)
+            .await
+            .map_err(|_| EngineError::DownloadFailed)?;
+        size += chunk.len() as u64;
+    }
+    file.flush().await.map_err(|_| EngineError::DownloadFailed)?;
+    Ok((size, hex::encode(hasher.finalize())))
+}
+
 /// Download and verify the latest yt-dlp release into `data_dir/bin`.
 /// Refuses to install when the checksum cannot be verified.
 pub async fn install_ytdlp(data_dir: &Path) -> Result<PathBuf, EngineError> {
@@ -220,17 +247,10 @@ pub async fn install_ytdlp(data_dir: &Path) -> Result<PathBuf, EngineError> {
         .map_err(|_| EngineError::VerificationFailed)?;
     let expected = parse_sums(&sums, asset).ok_or(EngineError::ChecksumMismatch)?;
 
-    let bytes = fetch_bytes(&format!("{RELEASE_DOWNLOAD_BASE}/{asset}")).await?;
-    let actual = sha256_hex(&bytes);
-    if !actual.eq_ignore_ascii_case(&expected) {
-        tracing::warn!("checksum mismatch for {asset}: expected {expected}, got {actual}");
-        return Err(EngineError::ChecksumMismatch);
-    }
-
     let target = managed_binary(data_dir);
     std::fs::create_dir_all(target.parent().expect("bin dir")).map_err(|_| EngineError::DownloadFailed)?;
-    // Write and verify a sibling temp file, then rename. A crash mid-install
-    // never leaves a truncated binary at the managed path.
+    // Download straight to a sibling temp file while hashing, then verify
+    // before the binary is made executable or run.
     static TMP_COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let suffix = TMP_COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let nanos = std::time::SystemTime::now()
@@ -239,7 +259,12 @@ pub async fn install_ytdlp(data_dir: &Path) -> Result<PathBuf, EngineError> {
         .unwrap_or(0);
     let tmp = staging_path(&target, &format!("tmp-{}-{nanos}-{suffix}", std::process::id()));
     let _ = std::fs::remove_file(&tmp);
-    std::fs::write(&tmp, &bytes).map_err(|_| EngineError::DownloadFailed)?;
+    let (_size, actual) = fetch_to_file(&format!("{RELEASE_DOWNLOAD_BASE}/{asset}"), &tmp).await?;
+    if !actual.eq_ignore_ascii_case(&expected) {
+        tracing::warn!("checksum mismatch for {asset}: expected {expected}, got {actual}");
+        let _ = std::fs::remove_file(&tmp);
+        return Err(EngineError::ChecksumMismatch);
+    }
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -299,28 +324,44 @@ pub async fn install_ffmpeg(data_dir: &Path) -> Result<PathBuf, EngineError> {
         "https://evermeet.cx/ffprobe/getrelease/zip?unlink=1",
     ];
 
-    for url in urls {
-        let bytes = fetch_bytes(url).await?;
+    #[cfg(windows)]
+    let sums = String::from_utf8(fetch_bytes(FFMPEG_SUMS_URL).await?)
+        .map_err(|_| EngineError::VerificationFailed)?;
+
+    for (index, url) in urls.into_iter().enumerate() {
+        // Stream the archive to disk: a full FFmpeg zip is large and does not
+        // belong in memory.
+        let zip_path = bin_dir.join(format!("ffmpeg-download-{index}.zip"));
+        let _ = std::fs::remove_file(&zip_path);
+        let (size, checksum) = fetch_to_file(url, &zip_path).await?;
+        tracing::debug!("downloaded {url}: {size} bytes, sha256 {checksum}");
         #[cfg(windows)]
         {
             // Verify before anything is extracted or executed.
-            let sums = String::from_utf8(fetch_bytes(FFMPEG_SUMS_URL).await?)
-                .map_err(|_| EngineError::VerificationFailed)?;
             let asset = url.rsplit('/').next().unwrap_or_default();
             let expected = parse_sums(&sums, asset).ok_or(EngineError::ChecksumMismatch)?;
-            let actual = sha256_hex(&bytes);
-            if !actual.eq_ignore_ascii_case(&expected) {
-                tracing::warn!("FFmpeg checksum mismatch: expected {expected}, got {actual}");
+            if !checksum.eq_ignore_ascii_case(&expected) {
+                tracing::warn!("FFmpeg checksum mismatch: expected {expected}, got {checksum}");
+                let _ = std::fs::remove_file(&zip_path);
+                return Err(EngineError::ChecksumMismatch);
+            }
+        }
+        #[cfg(target_os = "macos")]
+        if let Some(expected) = macos_zip_size(url).await {
+            if size != expected {
+                tracing::warn!("FFmpeg archive size mismatch: expected {expected}, got {size}");
+                let _ = std::fs::remove_file(&zip_path);
                 return Err(EngineError::ChecksumMismatch);
             }
         }
         // A valid FFmpeg archive is several megabytes. A tiny response is
         // treated as a bad mirror or an error page rather than executed.
-        if bytes.len() < 1_000_000 {
+        if size < 1_000_000 {
             tracing::warn!("implausibly small FFmpeg archive from {url}");
+            let _ = std::fs::remove_file(&zip_path);
             continue;
         }
-        let reader = std::io::Cursor::new(bytes);
+        let reader = std::fs::File::open(&zip_path).map_err(|_| EngineError::DownloadFailed)?;
         let mut archive = zip::ZipArchive::new(reader).map_err(|_| EngineError::DownloadFailed)?;
         for i in 0..archive.len() {
             let mut file = archive.by_index(i).map_err(|_| EngineError::DownloadFailed)?;
@@ -361,6 +402,7 @@ pub async fn install_ffmpeg(data_dir: &Path) -> Result<PathBuf, EngineError> {
             }
             std::fs::rename(&staging, &dest).map_err(|_| EngineError::DownloadFailed)?;
         }
+        let _ = std::fs::remove_file(&zip_path);
     }
 
     let ffmpeg = managed_ffmpeg(data_dir);
@@ -378,6 +420,18 @@ pub async fn install_ffmpeg(data_dir: &Path) -> Result<PathBuf, EngineError> {
     }
     Ok(ffmpeg)
     }
+}
+
+/// evermeet.cx publishes GPG signatures, not checksums. The info API does
+/// report the exact size of the current snapshot, which catches truncation
+/// or a mismatched mirror before the binary is executed.
+#[cfg(target_os = "macos")]
+async fn macos_zip_size(url: &str) -> Option<u64> {
+    let name = if url.contains("ffprobe") { "ffprobe" } else { "ffmpeg" };
+    let info = format!("https://evermeet.cx/ffmpeg/info/{name}/snapshot");
+    let bytes = fetch_bytes(&info).await.ok()?;
+    let value: serde_json::Value = serde_json::from_slice(&bytes).ok()?;
+    value.get("download")?.get("zip")?.get("size")?.as_u64()
 }
 
 pub fn version_of(path: &Path, args: &[&str]) -> Option<String> {

@@ -253,6 +253,29 @@ pub struct StartOptions {
     pub filename_template: Option<String>,
 }
 
+impl StartOptions {
+    /// Minimal options for a plain link: global defaults, no overrides.
+    pub fn for_url(url: impl Into<String>) -> Self {
+        Self {
+            url: url.into(),
+            download_mode: "auto".to_string(),
+            quality: "best".to_string(),
+            format_id: None,
+            playlist_items: None,
+            output_dir: None,
+            start_at: None,
+            priority: 0,
+            speed_limit_mbps: 0,
+            expected_sha256: None,
+            group_id: None,
+            after_id: None,
+            preset_id: None,
+            direct: false,
+            filename_template: None,
+        }
+    }
+}
+
 #[derive(Clone, Debug, Deserialize)]
 pub struct ToolRequest {
     pub tool: String,

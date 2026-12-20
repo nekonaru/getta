@@ -75,7 +75,13 @@ pub async fn serve(
         let app = app.clone();
         tauri::async_runtime::spawn(async move {
             let _permit = permit;
-            handle(&app, &mut stream).await;
+            // One slow client must not hold a permit forever: the header read
+            // has per-read timeouts, and this caps the whole exchange.
+            let _ = tokio::time::timeout(
+                std::time::Duration::from_secs(30),
+                handle(&app, &mut stream),
+            )
+            .await;
         });
     }
 }
@@ -134,15 +140,18 @@ async fn handle(app: &tauri::AppHandle, stream: &mut tokio::net::TcpStream) {
         })
         .unwrap_or("");
     let authorized = constant_time_eq(provided.as_bytes(), token.as_bytes());
+    let mut request_line = request.lines().next().unwrap_or("").split_whitespace();
+    let method = request_line.next().unwrap_or("");
+    let route = request_line.next().unwrap_or("");
     let (status, body): (u16, String) = if !authorized {
         (401, "{\"error\":\"unauthorized\"}".to_string())
-    } else if request.starts_with("GET /status") {
+    } else if method == "GET" && route == "/status" {
         let count = app
             .try_state::<crate::AppState>()
             .map(|state| state.queue.snapshot().len())
             .unwrap_or(0);
         (200, format!("{{\"queue\":{count}}}"))
-    } else if request.starts_with("POST /add") {
+    } else if method == "POST" && route == "/add" {
         let payload = request
             .split_once("\r\n\r\n")
             .map(|(_, body)| body)
@@ -153,23 +162,7 @@ async fn handle(app: &tauri::AppHandle, stream: &mut tokio::net::TcpStream) {
         let Some(url) = url else {
             return respond(stream, 400, "{\"error\":\"missing url\"}").await;
         };
-        let options = StartOptions {
-            url: url.clone(),
-            download_mode: "auto".to_string(),
-            quality: "best".to_string(),
-            format_id: None,
-            playlist_items: None,
-            output_dir: None,
-            start_at: None,
-            priority: 0,
-            speed_limit_mbps: 0,
-            expected_sha256: None,
-            group_id: None,
-            after_id: None,
-            preset_id: None,
-            direct: false,
-            filename_template: None,
-        };
+        let options = StartOptions::for_url(url.clone());
         let added = app
             .try_state::<crate::AppState>()
             .and_then(|state| {
@@ -205,10 +198,12 @@ fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
 
 async fn respond(stream: &mut tokio::net::TcpStream, status: u16, body: &str) {
     use tokio::io::AsyncWriteExt;
-    let reason = if status == 200 {
-        "OK"
-    } else {
-        "Unauthorized"
+    let reason = match status {
+        200 => "OK",
+        400 => "Bad Request",
+        401 => "Unauthorized",
+        404 => "Not Found",
+        _ => "Error",
     };
     let response = format!(
         "HTTP/1.1 {status} {reason}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",

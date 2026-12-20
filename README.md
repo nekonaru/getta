@@ -305,7 +305,7 @@ npm test
 
 ## Security
 
-Getta downloads its engines from their official publishers and verifies yt-dlp's SHA-256 against the upstream sums file before installing; it refuses to install when verification fails. Settings, history, follows, and recovery are written atomically with a file sync before rename; corrupt files are kept as `.bad`, valid list records are salvaged, and corrupt settings reset to defaults. There is no telemetry and no account; the only network calls go to the sites you download from and to the engine publishers when you install or update. Queue and library thumbnails load from the source site's CDN, and a local backup ZIP contains your settings, including the local API token and proxy URL, unencrypted, so keep it somewhere private. See [`SECURITY.md`](SECURITY.md) for how to report a vulnerability.
+Getta downloads its engines from their official publishers and verifies yt-dlp's SHA-256 against the upstream sums file before installing; it refuses to install when verification fails. Settings, history, follows, and recovery are written atomically with a file sync before rename; corrupt files are kept as `.bad`, valid list records are salvaged, and corrupt settings reset to defaults. There is no telemetry and no account; the only network calls go to the sites you download from and to the engine publishers when you install or update. Queue and library thumbnails load from the source site's CDN, and a local backup ZIP contains your settings, including the proxy URL (the local API token is never included), unencrypted, so keep it somewhere private. See [`SECURITY.md`](SECURITY.md) for how to report a vulnerability.
 
 ---
 

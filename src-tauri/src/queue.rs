@@ -478,13 +478,13 @@ impl QueueManager {
     }
 
     pub fn pause(&self, app: &tauri::AppHandle, id: u64) -> Result<(), String> {
-        let pid = {
+        let (pid, direct) = {
             let inner = self.inner.lock().unwrap_or_else(|e| e.into_inner());
             let item = inner.items.iter().find(|i| i.id == id).ok_or("item not found")?;
             if item.status != QueueStatus::Active {
                 return Err("Only running downloads can be paused.".to_string());
             }
-            item.pid
+            (item.pid, item.direct)
         };
         if let Some(pid) = pid {
             suspend_process(pid, true).map_err(|e| format!("Could not pause the download: {e}"))?;
@@ -492,6 +492,12 @@ impl QueueManager {
         {
             let mut inner = self.inner.lock().unwrap_or_else(|e| e.into_inner());
             if let Some(item) = inner.items.iter_mut().find(|i| i.id == id) {
+                // The native downloader has no child process to suspend. Its
+                // job checks the generation between chunks, so a new one stops
+                // it; resume queues a fresh attempt over the same .part file.
+                if direct && item.pid.is_none() {
+                    item.generation = next_generation();
+                }
                 item.status = QueueStatus::Paused;
                 item.speed_bps = 0;
                 item.phase = Some("paused".to_string());
@@ -780,6 +786,11 @@ fn pause_all_impl(app: &tauri::AppHandle) -> Result<(), String> {
             if let Some(pid) = item.pid {
                 pids.push(pid);
             }
+            if item.direct && item.pid.is_none() {
+                // No process to suspend: invalidate the job so it stops at
+                // the next chunk boundary.
+                item.generation = next_generation();
+            }
             item.status = QueueStatus::Paused;
             item.speed_bps = 0;
             item.phase = Some("paused".to_string());
@@ -895,6 +906,15 @@ fn title_from_url(url: &str) -> String {
         };
     }
     url.chars().take(80).collect()
+}
+
+/// Keep only paths that still exist as files. yt-dlp reports a Destination
+/// for intermediate streams too, and those are deleted after a merge.
+fn existing_files(paths: impl IntoIterator<Item = String>) -> Vec<String> {
+    paths
+        .into_iter()
+        .filter(|path| std::path::Path::new(path).is_file())
+        .collect()
 }
 
 /// Hash a file in bounded chunks so large downloads never load into RAM.
@@ -1136,6 +1156,9 @@ fn build_args(
     } else {
         args.push("--yes-playlist".to_string());
     }
+    // End of options: a URL that somehow starts with '-' can never be read
+    // as a yt-dlp flag.
+    args.push("--".to_string());
     args.push(item_url.to_string());
     args
 }
@@ -1284,7 +1307,9 @@ async fn run_direct_job(app: tauri::AppHandle, id: u64, generation: u64) {
         let chunk = match next {
             Ok(chunk) => chunk,
             Err(_) => {
-                finalize_maybe_retry(&app, id, "The connection stalled.");
+                if is_current(&app, id, generation) {
+                    finalize_maybe_retry(&app, id, "The connection stalled.");
+                }
                 return;
             }
         };
@@ -1293,11 +1318,15 @@ async fn run_direct_job(app: tauri::AppHandle, id: u64, generation: u64) {
             return;
         }
         let Ok(bytes) = chunk else {
-            finalize_maybe_retry(&app, id, "The connection was interrupted.");
+            if is_current(&app, id, generation) {
+                finalize_maybe_retry(&app, id, "The connection was interrupted.");
+            }
             return;
         };
         if file.write_all(&bytes).await.is_err() {
-            finalize_error(&app, id, "Could not write the downloaded file.", false);
+            if is_current(&app, id, generation) {
+                finalize_error(&app, id, "Could not write the downloaded file.", false);
+            }
             return;
         }
         downloaded = downloaded.saturating_add(bytes.len() as u64);
@@ -1322,6 +1351,12 @@ async fn run_direct_job(app: tauri::AppHandle, id: u64, generation: u64) {
             }
             emit_queue(&app);
         }
+    }
+    // A pause, cancel or retry may have invalidated this attempt while the
+    // last chunks were arriving. Never finalize an attempt that is no longer
+    // current: the item may already belong to a fresh job.
+    if !is_current(&app, id, generation) {
+        return;
     }
     if file.flush().await.is_err() {
         finalize_error(&app, id, "Could not write the downloaded file.", false);
@@ -1350,6 +1385,11 @@ async fn run_direct_job(app: tauri::AppHandle, id: u64, generation: u64) {
             checksum_failure(&app, id, &message);
             return;
         }
+    }
+    // Hashing can take a while on a big file. Do not rename a file for an
+    // attempt that was paused or cancelled in the meantime.
+    if !is_current(&app, id, generation) {
+        return;
     }
     if tokio::fs::rename(&part_path, &final_path).await.is_err() {
         finalize_error(&app, id, "Could not finalize the downloaded file.", false);
@@ -1467,6 +1507,10 @@ async fn run_job(app: tauri::AppHandle, id: u64, generation: u64) {
         .env_remove("PYTHONHOME")
         .env_remove("PYTHONPATH")
         .kill_on_drop(true);
+    // Own process group so pause and cancel reach yt-dlp's children
+    // (ffmpeg, the PyInstaller helper) on Unix.
+    #[cfg(unix)]
+    command.process_group(0);
     ytdlp::hide_console_tokio(&mut command);
 
     let mut child = match command.spawn() {
@@ -1664,11 +1708,14 @@ async fn run_job(app: tauri::AppHandle, id: u64, generation: u64) {
             if let Some(state) = app.try_state::<AppState>() {
                 // A playlist can produce several files. Record all of them so
                 // "remove and delete file" cleans up the whole download.
-                let paths = if file_paths.is_empty() {
-                    fallback_path.into_iter().collect::<Vec<_>>()
+                // Intermediate streams (for example video.f137.mp4 before a
+                // merge) also print a Destination and are then deleted, so
+                // only paths that still exist become history rows.
+                let paths = existing_files(if file_paths.is_empty() {
+                    fallback_path.into_iter().collect()
                 } else {
                     file_paths
-                };
+                });
                 if paths.is_empty() {
                     // Subtitle-only downloads produce no after_move print.
                     // Keep a history row even without a file path.
@@ -1954,14 +2001,11 @@ mod ntdll {
         pub fn CloseHandle(handle: isize) -> i32;
         pub fn NtSuspendProcess(handle: isize) -> i32;
         pub fn NtResumeProcess(handle: isize) -> i32;
-        pub fn TerminateProcess(handle: isize, exit_code: u32) -> i32;
     }
 }
 
 #[cfg(windows)]
 const PROCESS_SUSPEND_RESUME: u32 = 0x0800;
-#[cfg(windows)]
-const PROCESS_TERMINATE: u32 = 0x0001;
 
 #[cfg(windows)]
 fn suspend_process(pid: u32, suspend: bool) -> std::io::Result<()> {
@@ -1988,7 +2032,9 @@ fn suspend_process(pid: u32, suspend: bool) -> std::io::Result<()> {
 #[cfg(not(windows))]
 fn suspend_process(pid: u32, suspend: bool) -> std::io::Result<()> {
     let signal = if suspend { libc::SIGSTOP } else { libc::SIGCONT };
-    let result = unsafe { libc::kill(pid as libc::pid_t, signal) };
+    // The job runs in its own process group, so negative pid reaches the
+    // whole tree.
+    let result = unsafe { libc::kill(-(pid as libc::pid_t), signal) };
     if result == 0 {
         Ok(())
     } else {
@@ -1998,19 +2044,22 @@ fn suspend_process(pid: u32, suspend: bool) -> std::io::Result<()> {
 
 #[cfg(windows)]
 fn kill_process(pid: u32) {
-    unsafe {
-        let handle = ntdll::OpenProcess(PROCESS_TERMINATE, 0, pid);
-        if handle != 0 {
-            ntdll::TerminateProcess(handle, 1);
-            ntdll::CloseHandle(handle);
-        }
-    }
+    // Terminate the whole tree. Killing only the parent leaves ffmpeg and the
+    // PyInstaller child running.
+    let mut command = std::process::Command::new("taskkill");
+    command
+        .args(["/PID", &pid.to_string(), "/T", "/F"])
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+    crate::ytdlp::hide_console_std(&mut command);
+    let _ = command.status();
 }
 
 #[cfg(not(windows))]
 fn kill_process(pid: u32) {
     unsafe {
-        libc::kill(pid as libc::pid_t, libc::SIGKILL);
+        libc::kill(-(pid as libc::pid_t), libc::SIGKILL);
     }
 }
 
@@ -2524,6 +2573,7 @@ pub async fn analyze(app: &tauri::AppHandle, url: &str) -> Result<Analysis, Stri
             "--no-warnings",
         ])
         .args(metadata_args(&settings))
+        .arg("--")
         .arg(trimmed)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -2759,5 +2809,26 @@ mod tests {
     fn title_from_url_falls_back_to_host() {
         assert_eq!(title_from_url("https://example.com/path/to/file.mp4"), "file.mp4");
         assert_eq!(title_from_url("https://example.com/"), "example.com");
+    }
+
+    #[test]
+    fn build_args_terminates_options_before_url() {
+        let args = build_args("https://example.com/v", DownloadMode::Auto, "best", None, None, &test_settings(), "/tmp/out");
+        let pos = args.iter().position(|a| a == "--").expect("-- separator");
+        assert_eq!(args.get(pos + 1).map(String::as_str), Some("https://example.com/v"));
+    }
+
+    #[test]
+    fn existing_files_drops_vanished_intermediates() {
+        let dir = std::env::temp_dir().join(format!("getta-paths-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let kept = dir.join("final.mp4");
+        std::fs::write(&kept, b"x").unwrap();
+        let gone = dir.join("video.f137.mp4");
+        let kept = kept.to_string_lossy().into_owned();
+        let paths = vec![kept.clone(), gone.to_string_lossy().into_owned()];
+        assert_eq!(existing_files(paths), vec![kept]);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
