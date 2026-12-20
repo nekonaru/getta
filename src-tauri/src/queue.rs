@@ -1211,11 +1211,9 @@ async fn run_direct_job(app: tauri::AppHandle, id: u64, generation: u64) {
         return;
     }
     let name = crate::direct::filename_from_url(&url);
-    let final_path = std::path::PathBuf::from(&output_dir).join(name);
-    let part_path = final_path.with_extension(format!(
-        "{}.part",
-        final_path.extension().and_then(|e| e.to_str()).unwrap_or("")
-    ));
+    let final_path =
+        crate::direct::unique_path(std::path::Path::new(&output_dir), &name);
+    let part_path = crate::direct::part_path(&final_path, id);
     if let Some(state) = app.try_state::<AppState>() {
         let mut inner = state.queue.inner.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(item) = inner.items.iter_mut().find(|i| i.id == id) {
@@ -1224,7 +1222,7 @@ async fn run_direct_job(app: tauri::AppHandle, id: u64, generation: u64) {
     }
     let existing = tokio::fs::metadata(&part_path).await.ok().map(|m| m.len()).unwrap_or(0);
     let mut builder = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(300))
+        .connect_timeout(std::time::Duration::from_secs(20))
         .user_agent(concat!("Getta/", env!("CARGO_PKG_VERSION")));
     if !proxy.is_empty() {
         if let Ok(proxy_obj) = reqwest::Proxy::all(&proxy) {
@@ -1272,7 +1270,22 @@ async fn run_direct_job(app: tauri::AppHandle, id: u64, generation: u64) {
     let mut stream = response.bytes_stream();
     let mut downloaded = if resumed { existing } else { 0u64 };
     let mut last_emit = std::time::Instant::now();
-    while let Some(chunk) = futures::StreamExt::next(&mut stream).await {
+    loop {
+        // A total request timeout would kill long downloads, so only a
+        // stalled stream (no chunk for 60s) aborts the transfer.
+        let next = tokio::time::timeout(
+            Duration::from_secs(60),
+            futures::StreamExt::next(&mut stream),
+        )
+        .await;
+        let chunk = match next {
+            Ok(chunk) => chunk,
+            Err(_) => {
+                finalize_maybe_retry(&app, id, "The connection stalled.");
+                return;
+            }
+        };
+        let Some(chunk) = chunk else { break };
         if !is_current(&app, id, generation) {
             return;
         }
@@ -1831,6 +1844,9 @@ fn finalize_maybe_retry(app: &tauri::AppHandle, id: u64, message: &str) {
             })
             .unwrap_or(false);
         if !claimed {
+            // The retry cap is full. Never leave the item Active with no
+            // process behind it: mark it failed so it frees its slot.
+            finalize_error(app, id, message, retryable);
             return;
         }
         emit_queue(app);
