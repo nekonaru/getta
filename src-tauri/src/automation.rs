@@ -273,26 +273,56 @@ async fn fetch_text(url: &str) -> Option<String> {
 
 fn extract_rss_links(xml: &str) -> Vec<String> {
     let mut links = Vec::new();
-    let mut rest = xml;
-    while let Some(start) = rest.find("<link") {
-        rest = &rest[start + 5..];
-        let Some(gt) = rest.find('>') else { break };
-        rest = &rest[gt + 1..];
-        let Some(end) = rest.find("</link>") else { break };
-        let value = rest[..end].trim();
-        let value = value
-            .trim_start_matches("<![CDATA[")
-            .trim_end_matches("]]>")
-            .trim();
-        if (value.starts_with("http://") || value.starts_with("https://"))
-            && !links.iter().any(|l| l == value)
-        {
-            links.push(value.to_string());
+    // Only links inside an item or entry are downloads. A channel-level
+    // <link> points at the site itself and must not be queued.
+    for tag in ["item", "entry"] {
+        let open = format!("<{tag}");
+        let close = format!("</{tag}>");
+        let mut rest = xml;
+        while let Some(start) = rest.find(&open) {
+            let after = &rest[start..];
+            let Some(end) = after.find(&close) else { break };
+            if let Some(link) = link_from_block(&after[..end]) {
+                if !links.contains(&link) {
+                    links.push(link);
+                }
+            }
+            rest = &after[end + close.len()..];
         }
-        rest = &rest[end + 7..];
     }
     links.truncate(50);
     links
+}
+
+/// First usable link in one item block. Handles RSS `<link>text</link>`,
+/// CDATA, and Atom `<link href="..."/>`.
+fn link_from_block(block: &str) -> Option<String> {
+    let start = block.find("<link")?;
+    let rest = &block[start + "<link".len()..];
+    let gt = rest.find('>')?;
+    let attrs = &rest[..gt];
+    if attrs.trim_end().ends_with('/') {
+        let href = attrs.split("href=").nth(1)?;
+        let quote = href.chars().next()?;
+        let value = href[1..].split(quote).next()?;
+        return normalize_link(value);
+    }
+    let after = &rest[gt + 1..];
+    let end = after.find("</link>")?;
+    normalize_link(after[..end].trim())
+}
+
+fn normalize_link(value: &str) -> Option<String> {
+    let value = value
+        .trim()
+        .trim_start_matches("<![CDATA[")
+        .trim_end_matches("]]>")
+        .trim();
+    if value.starts_with("http://") || value.starts_with("https://") {
+        Some(value.to_string())
+    } else {
+        None
+    }
 }
 
 /// Poll the clipboard and enqueue a link when it changes. Only known link
@@ -353,6 +383,17 @@ pub async fn poll_clipboard(app: tauri::AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn extract_rss_links_ignores_channel_link_and_reads_atom() {
+        let xml = "<rss><channel><link>https://example.com/</link></channel>\
+<item><link>https://example.com/a.mp4</link></item></rss>";
+        assert_eq!(extract_rss_links(xml), vec!["https://example.com/a.mp4".to_string()]);
+
+        let atom = "<feed><link href=\"https://example.com/\"/>\
+<entry><link rel=\"alternate\" href=\"https://example.com/b.mp4\"/></entry></feed>";
+        assert_eq!(extract_rss_links(atom), vec!["https://example.com/b.mp4".to_string()]);
+    }
 
     #[test]
     fn extract_rss_links_reads_items() {
