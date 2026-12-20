@@ -36,6 +36,12 @@ pub struct AppState {
     /// Paths already added to the asset scope. Avoids repeating the IPC call
     /// on every history list fetch.
     pub allowed_assets: Mutex<std::collections::HashSet<String>>,
+    /// History rows removed during this session, keyed by id. Undo restores
+    /// from here so the webview cannot inject an arbitrary path.
+    pub removed_history: Mutex<std::collections::HashMap<String, models::HistoryEntry>>,
+    /// Serializes read-modify-write cycles on `settings` so a background
+    /// automation save cannot overwrite a newer change from the UI.
+    pub settings_write: tokio::sync::Mutex<()>,
 }
 
 /// Run yt-dlp (required) and FFmpeg (optional). Called once at launch; the
@@ -161,6 +167,8 @@ pub fn run() {
                 queue: queue::QueueManager::new(data_dir),
                 pending_links: Mutex::new(Vec::new()),
                 allowed_assets: Mutex::new(std::collections::HashSet::new()),
+                removed_history: Mutex::new(std::collections::HashMap::new()),
+                settings_write: tokio::sync::Mutex::new(()),
             });
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.set_title("Getta");

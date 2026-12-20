@@ -33,23 +33,8 @@ pub fn enqueue_links(app: &tauri::AppHandle, links: Vec<String>) -> usize {
         .unwrap_or_else(|_| "best".to_string());
     let mut added = 0usize;
     for url in links {
-        let options = StartOptions {
-            url: url.clone(),
-            download_mode: "auto".to_string(),
-            quality: quality.clone(),
-            format_id: None,
-            playlist_items: None,
-            output_dir: None,
-            start_at: None,
-            priority: 0,
-            speed_limit_mbps: 0,
-            expected_sha256: None,
-            group_id: None,
-            after_id: None,
-            preset_id: None,
-            direct: false,
-            filename_template: None,
-        };
+        let mut options = StartOptions::for_url(url.clone());
+        options.quality = quality.clone();
         if state
             .queue
             .start_counted(app, &options.url, &options)

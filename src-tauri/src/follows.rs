@@ -137,6 +137,7 @@ async fn fetch_flat_playlist(app: &AppHandle, target: &str) -> Result<Value, Str
             "200",
         ])
         .args(crate::queue::metadata_args(&settings))
+        .arg("--")
         .arg(target)
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::piped())
@@ -280,23 +281,8 @@ pub async fn check_and_enqueue(app: &AppHandle, id: &str) -> Result<usize, Strin
         if seen.contains(&entry.id) {
             continue;
         }
-        let options = crate::models::StartOptions {
-            url: entry.url.clone(),
-            download_mode: "auto".to_string(),
-            quality: quality.clone(),
-            format_id: None,
-            playlist_items: None,
-            output_dir: None,
-            start_at: None,
-            priority: 0,
-            speed_limit_mbps: 0,
-            expected_sha256: None,
-            group_id: None,
-            after_id: None,
-            preset_id: None,
-            direct: false,
-            filename_template: None,
-        };
+        let mut options = crate::models::StartOptions::for_url(entry.url.clone());
+        options.quality = quality.clone();
         let started = app
             .try_state::<AppState>()
             .and_then(|state| {

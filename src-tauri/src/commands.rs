@@ -136,23 +136,13 @@ pub async fn restore_recovery(app: AppHandle, state: State<'_, AppState>) -> Res
     let entries = crate::recovery::list(&state.data_dir);
     let mut restored = 0u64;
     for entry in entries {
-        let options = StartOptions {
-            url: entry.url.clone(),
-            download_mode: entry.download_mode.clone(),
-            quality: entry.quality.clone(),
-            format_id: entry.format_id.clone(),
-            playlist_items: entry.playlist_items.clone(),
-            output_dir: entry.output_dir.clone(),
-            start_at: entry.start_at,
-            priority: 0,
-            speed_limit_mbps: 0,
-            expected_sha256: None,
-            group_id: None,
-            after_id: None,
-            preset_id: None,
-            direct: false,
-            filename_template: None,
-        };
+        let mut options = StartOptions::for_url(entry.url.clone());
+        options.download_mode = entry.download_mode.clone();
+        options.quality = entry.quality.clone();
+        options.format_id = entry.format_id.clone();
+        options.playlist_items = entry.playlist_items.clone();
+        options.output_dir = entry.output_dir.clone();
+        options.start_at = entry.start_at;
         if state
             .queue
             .start_counted(&app, &options.url, &options)
@@ -216,23 +206,8 @@ pub async fn import_links_file(
         .unwrap_or_else(|_| "best".to_string());
     let mut added = 0usize;
     for url in links {
-        let options = StartOptions {
-            url: url.clone(),
-            download_mode: "auto".to_string(),
-            quality: quality.clone(),
-            format_id: None,
-            playlist_items: None,
-            output_dir: None,
-            start_at: None,
-            priority: 0,
-            speed_limit_mbps: 0,
-            expected_sha256: None,
-            group_id: None,
-            after_id: None,
-            preset_id: None,
-            direct: false,
-            filename_template: None,
-        };
+        let mut options = StartOptions::for_url(url.clone());
+        options.quality = quality.clone();
         if state
             .queue
             .start_counted(&app, &url, &options)
@@ -563,15 +538,29 @@ pub async fn history_restore(
     state: State<'_, AppState>,
     entry: crate::models::HistoryEntry,
 ) -> Result<(), String> {
-    // history::push takes its own state lock.
+    let stored = state
+        .removed_history
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .get(&entry.id)
+        .cloned()
+        .ok_or_else(|| "This entry can no longer be restored.".to_string())?;
+    let id = stored.id.clone();
     let data_dir = state.data_dir.clone();
-    tokio::task::spawn_blocking(move || crate::history::push(&data_dir, entry))
+    tokio::task::spawn_blocking(move || crate::history::push(&data_dir, stored))
         .await
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+    state
+        .removed_history
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .remove(&id);
+    Ok(())
 }
 
 #[tauri::command]
 pub async fn reset_safe_mode(state: State<'_, AppState>) -> Result<AppSettings, String> {
+    let _write = state.settings_write.lock().await;
     let updated = {
         let mut settings = state
             .settings
@@ -628,10 +617,28 @@ pub async fn history_clear(state: State<'_, AppState>) -> Result<(), String> {
 #[tauri::command]
 pub async fn history_remove(state: State<'_, AppState>, id: String) -> Result<bool, String> {
     let data_dir = state.data_dir.clone();
-    tokio::task::spawn_blocking(move || history::remove(&data_dir, &id))
-        .await
-        .map_err(|e| e.to_string())?
-        .map_err(|e| e.to_string())
+    let lookup_id = id.clone();
+    let (removed, entry) = tokio::task::spawn_blocking(move || {
+        let entry = history::list(&data_dir)
+            .into_iter()
+            .find(|e| e.id == lookup_id);
+        let removed = history::remove(&data_dir, &lookup_id).map_err(|e| e.to_string())?;
+        Ok::<_, String>((removed, entry))
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+    if removed {
+        if let Some(entry) = entry {
+            // Undo may restore exactly the rows removed in this session,
+            // never an arbitrary entry supplied by the webview.
+            let mut stash = state.removed_history.lock().unwrap_or_else(|e| e.into_inner());
+            if stash.len() >= 200 {
+                stash.clear();
+            }
+            stash.insert(entry.id.clone(), entry);
+        }
+    }
+    Ok(removed)
 }
 
 #[tauri::command]
@@ -738,6 +745,7 @@ pub async fn restore_backup(
     state: State<'_, AppState>,
     path: String,
 ) -> Result<usize, String> {
+    let _write = state.settings_write.lock().await;
     let data_dir = state.data_dir.clone();
     let source = std::path::PathBuf::from(path.clone());
     let (count, restored) = tokio::task::spawn_blocking(move || -> Result<(usize, AppSettings), String> {
@@ -750,19 +758,12 @@ pub async fn restore_backup(
     .await
     .map_err(|e| e.to_string())??;
     // A backup is a local file, but it can still carry engine paths that
-    // point anywhere. Keep only values that are valid on this machine.
+    // point anywhere. Never adopt them: a restored setting could make Getta
+    // run an arbitrary executable. The user picks custom paths again in
+    // Settings.
     let mut restored = restored;
-    for path in [&mut restored.ytdlp_path, &mut restored.ffmpeg_path] {
-        let valid = path
-            .as_deref()
-            .map(str::trim)
-            .filter(|v| !v.is_empty())
-            .map(|v| std::path::Path::new(v).is_file())
-            .unwrap_or(false);
-        if !valid {
-            *path = None;
-        }
-    }
+    restored.ytdlp_path = None;
+    restored.ffmpeg_path = None;
     if !std::path::Path::new(restored.output_dir.trim()).is_dir() {
         restored.output_dir = dirs::download_dir()
             .map(|p| p.to_string_lossy().into_owned())
@@ -804,6 +805,7 @@ pub async fn load_profile(
     state: State<'_, AppState>,
     name: String,
 ) -> Result<AppSettings, String> {
+    let _write = state.settings_write.lock().await;
     let mut loaded = crate::features::load_profile(&state.data_dir, &name)?;
     loaded.active_profile = name.clone();
     crate::settings::save(&state.data_dir, &loaded).map_err(|e| e.to_string())?;
@@ -853,19 +855,32 @@ pub async fn settings_update(
     state: State<'_, AppState>,
     patch: serde_json::Value,
 ) -> Result<AppSettings, String> {
-    let mut settings = state.settings.lock().map_err(|_| "settings locked".to_string())?;
-    // Merge over a JSON value of the current settings so old clients and
-    // future fields degrade gracefully.
-    let mut current = serde_json::to_value(&*settings).map_err(|e| e.to_string())?;
-    if let (Some(target), Some(source)) = (current.as_object_mut(), patch.as_object()) {
-        for (key, value) in source {
-            target.insert(key.clone(), value.clone());
+    // One writer at a time across the whole read-merge-save cycle. The disk
+    // write happens without the settings mutex, so progress updates never
+    // wait on an fsync.
+    let _write = state.settings_write.lock().await;
+    let merged: AppSettings = {
+        let settings = state.settings.lock().map_err(|_| "settings locked".to_string())?;
+        // Merge over a JSON value of the current settings so old clients and
+        // future fields degrade gracefully.
+        let mut current = serde_json::to_value(&*settings).map_err(|e| e.to_string())?;
+        if let (Some(target), Some(source)) = (current.as_object_mut(), patch.as_object()) {
+            for (key, value) in source {
+                target.insert(key.clone(), value.clone());
+            }
         }
+        serde_json::from_value(current).map_err(|e| e.to_string())?
+    };
+    let save_dir = state.data_dir.clone();
+    let to_save = merged.clone();
+    tokio::task::spawn_blocking(move || crate::settings::save(&save_dir, &to_save))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())?;
+    {
+        let mut settings = state.settings.lock().map_err(|_| "settings locked".to_string())?;
+        *settings = merged.clone();
     }
-    let merged: AppSettings = serde_json::from_value(current).map_err(|e| e.to_string())?;
-    crate::settings::save(&state.data_dir, &merged).map_err(|e| e.to_string())?;
-    *settings = merged.clone();
-    drop(settings);
     // Keep the OS autostart entry in step with the persisted setting.
     if patch.get("autostart").is_some() {
         use tauri_plugin_autostart::ManagerExt;
@@ -903,6 +918,7 @@ pub async fn settings_update(
 
 #[tauri::command]
 pub async fn settings_reset(app: AppHandle, state: State<'_, AppState>) -> Result<AppSettings, String> {
+    let _write = state.settings_write.lock().await;
     let fresh = crate::settings::reset(&state.data_dir).map_err(|e| e.to_string())?;
     {
         let mut settings = state.settings.lock().map_err(|_| "settings locked".to_string())?;
@@ -1028,6 +1044,21 @@ pub async fn open_with_default(path: String) -> Result<(), String> {
     let target = std::path::PathBuf::from(&path);
     if !target.exists() {
         return Err("That file no longer exists.".to_string());
+    }
+    // A download can be a program or script. Handing it to the OS opener
+    // would run it, so executables are refused here and left to the file
+    // manager.
+    let ext = target
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    const EXECUTABLE_EXT: &[&str] = &[
+        "exe", "msi", "bat", "cmd", "com", "scr", "pif", "ps1", "vbs", "vbe", "js", "jse",
+        "wsf", "wsh", "jar", "lnk", "sh", "bash", "zsh", "app",
+    ];
+    if EXECUTABLE_EXT.contains(&ext.as_str()) {
+        return Err("This is an executable file. Open it from your file manager if you trust it.".to_string());
     }
     open::that_detached(target).map_err(|e| format!("Could not open the file: {e}"))
 }

@@ -104,28 +104,8 @@ pub async fn poll_watch_folder(app: tauri::AppHandle) {
                 continue;
             };
             let mut queued = 0usize;
-            for token in text.split_whitespace() {
-                let token = token.trim().trim_matches(['\'', '"', ',', ';']);
-                if !token.starts_with("http://") && !token.starts_with("https://") {
-                    continue;
-                }
-                let options = crate::models::StartOptions {
-                    url: token.to_string(),
-                    download_mode: "auto".to_string(),
-                    quality: "best".to_string(),
-                    format_id: None,
-                    playlist_items: None,
-                    output_dir: None,
-                    start_at: None,
-                    priority: 0,
-                    speed_limit_mbps: 0,
-                    expected_sha256: None,
-                    group_id: None,
-                    after_id: None,
-                    preset_id: None,
-                    direct: false,
-                    filename_template: None,
-                };
+            for url in watch_links(&text) {
+                let options = crate::models::StartOptions::for_url(url);
                 if let Some(state) = app.try_state::<crate::AppState>() {
                     if state
                         .queue
@@ -150,6 +130,27 @@ pub async fn poll_watch_folder(app: tauri::AppHandle) {
 }
 
 
+/// Unique http(s) links in one watch-folder file, capped like a manual
+/// import so a huge or hostile file cannot flood the queue.
+fn watch_links(text: &str) -> Vec<String> {
+    let mut links: Vec<String> = Vec::new();
+    for token in text.split_whitespace() {
+        let token = token.trim().trim_matches(['\'', '"', ',', ';']);
+        if !token.starts_with("http://") && !token.starts_with("https://") {
+            continue;
+        }
+        if links.iter().any(|l| l == token) {
+            continue;
+        }
+        links.push(token.to_string());
+        if links.len() >= 500 {
+            break;
+        }
+    }
+    links
+}
+
+
 /// Automation is disabled by safe mode after repeated failures.
 fn automation_allowed(app: &tauri::AppHandle) -> bool {
     app.try_state::<crate::AppState>()
@@ -159,8 +160,9 @@ fn automation_allowed(app: &tauri::AppHandle) -> bool {
 
 /// A successful cycle means the previous failures were transient. Clear the
 /// counter so occasional offline moments cannot accumulate into safe mode.
-fn record_success(app: &tauri::AppHandle) {
+async fn record_success(app: &tauri::AppHandle) {
     let Some(state) = app.try_state::<crate::AppState>() else { return };
+    let _write = state.settings_write.lock().await;
     let updated = {
         let mut settings = state.settings.lock().unwrap_or_else(|e| e.into_inner());
         if settings.automation_errors == 0 {
@@ -172,8 +174,9 @@ fn record_success(app: &tauri::AppHandle) {
     let _ = crate::settings::save(&state.data_dir, &updated);
 }
 
-fn record_error(app: &tauri::AppHandle) {
+async fn record_error(app: &tauri::AppHandle) {
     let Some(state) = app.try_state::<crate::AppState>() else { return };
+    let _write = state.settings_write.lock().await;
     let updated = {
         let mut settings = state.settings.lock().unwrap_or_else(|e| e.into_inner());
         settings.automation_errors = settings.automation_errors.saturating_add(1);
@@ -201,10 +204,10 @@ pub async fn poll_rss(app: tauri::AppHandle) {
             .unwrap_or_default();
         for feed in feeds {
             let Some(text) = fetch_text(&feed.url).await else {
-                record_error(&app);
+                record_error(&app).await;
                 continue;
             };
-            record_success(&app);
+            record_success(&app).await;
             let links = extract_rss_links(&text);
             let mut new_seen = feed.seen.clone();
             let mut queued = 0usize;
@@ -212,23 +215,7 @@ pub async fn poll_rss(app: tauri::AppHandle) {
                 if new_seen.contains(&link) {
                     continue;
                 }
-                let options = crate::models::StartOptions {
-                    url: link.clone(),
-                    download_mode: "auto".to_string(),
-                    quality: "best".to_string(),
-                    format_id: None,
-                    playlist_items: None,
-                    output_dir: None,
-                    start_at: None,
-                    priority: 0,
-                    speed_limit_mbps: 0,
-                    expected_sha256: None,
-                    group_id: None,
-                    after_id: None,
-                    preset_id: None,
-                    direct: false,
-                    filename_template: None,
-                };
+                let options = crate::models::StartOptions::for_url(link.clone());
                 if let Some(state) = app.try_state::<crate::AppState>() {
                     if state
                         .queue
@@ -248,6 +235,7 @@ pub async fn poll_rss(app: tauri::AppHandle) {
                 let label = format!("{}: {queued} new", feed.url);
                 if let Some(state) = app.try_state::<crate::AppState>() {
                     crate::features::audit(&state.data_dir, "rss", &label);
+                    let _write = state.settings_write.lock().await;
                     let updated = {
                         let mut settings = state.settings.lock().unwrap_or_else(|e| e.into_inner());
                         if let Some(row) = settings.rss_feeds.iter_mut().find(|f| f.id == feed.id) {
@@ -359,23 +347,8 @@ pub async fn poll_clipboard(app: tauri::AppHandle) {
         }
         last = trimmed.clone();
         let Some(state) = app.try_state::<crate::AppState>() else { continue };
-        let options = crate::models::StartOptions {
-            url: trimmed.clone(),
-            download_mode: "auto".to_string(),
-            quality: state.settings.lock().map(|s| s.video_quality.clone()).unwrap_or_else(|_| "best".to_string()),
-            format_id: None,
-            playlist_items: None,
-            output_dir: None,
-            start_at: None,
-            priority: 0,
-            speed_limit_mbps: 0,
-            expected_sha256: None,
-            group_id: None,
-            after_id: None,
-            preset_id: None,
-            direct: false,
-            filename_template: None,
-        };
+        let mut options = crate::models::StartOptions::for_url(trimmed.clone());
+        options.quality = state.settings.lock().map(|s| s.video_quality.clone()).unwrap_or_else(|_| "best".to_string());
         let _ = state.queue.start(&app, &options.url, &options);
     }
 }
@@ -405,5 +378,15 @@ mod tests {
                 "https://example.com/b.mp4".to_string()
             ]
         );
+    }
+
+    #[test]
+    fn watch_links_dedupes_and_caps() {
+        assert_eq!(
+            watch_links("\"https://a.example/1\" https://a.example/1\nnot-a-link https://b.example/2"),
+            vec!["https://a.example/1".to_string(), "https://b.example/2".to_string()]
+        );
+        let many: String = (0..600).map(|i| format!("https://example.com/{i}\n")).collect();
+        assert_eq!(watch_links(&many).len(), 500);
     }
 }

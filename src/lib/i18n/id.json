@@ -100,6 +100,7 @@
 		"noMatches": "Tidak ada yang cocok.",
 		"exportQueue": "Ekspor antrean",
 		"importQueue": "Impor antrean",
+		"importQueueConfirm": "Impor file antrean ini? Link di dalamnya akan ditambahkan ke antrean.",
 		"queueExported": "Antrean diekspor",
 		"queueImported": "{count} link diimpor",
 		"historyEmpty": "Belum ada pengiriman.",

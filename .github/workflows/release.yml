@@ -5,9 +5,6 @@ on:
     tags:
       - "v*"
 
-permissions:
-  contents: write
-
 jobs:
   build:
     strategy:
@@ -73,6 +70,8 @@ jobs:
   publish:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -90,9 +89,15 @@ jobs:
         run: |
           set -e
           version="${GITHUB_REF_NAME#v}"
+          en_notes=$(awk -v ver="## v${version}" 'index($0, ver) == 1 {found=1; next} found && /^## v/ {exit} found {print}' CHANGELOG.md)
+          id_notes=$(awk -v ver="## v${version}" 'index($0, ver) == 1 {found=1; next} found && /^## v/ {exit} found {print}' CHANGELOG.id.md)
+          if [ -z "$(printf '%s' "$en_notes" | tr -d '[:space:]')" ] || [ -z "$(printf '%s' "$id_notes" | tr -d '[:space:]')" ]; then
+            echo "No changelog section for v${version} in CHANGELOG.md or CHANGELOG.id.md" >&2
+            exit 1
+          fi
           {
             echo "# English"
-            awk -v ver="## v${version}" 'index($0, ver) == 1 {found=1; next} found && /^## v/ {exit} found {print}' CHANGELOG.md
+            printf '%s\n' "$en_notes"
             echo ""
             echo "## Install / Update"
             echo ""
@@ -106,7 +111,7 @@ jobs:
             echo "<br>"
             echo ""
             echo "# Bahasa Indonesia"
-            awk -v ver="## v${version}" 'index($0, ver) == 1 {found=1; next} found && /^## v/ {exit} found {print}' CHANGELOG.id.md
+            printf '%s\n' "$id_notes"
             echo ""
             echo "## Instalasi / Update"
             echo ""

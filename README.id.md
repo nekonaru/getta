@@ -305,7 +305,7 @@ npm test
 
 ## Keamanan
 
-Getta mengunduh mesin unduhannya dari penerbit resminya dan memverifikasi SHA-256 yt-dlp terhadap file sums upstream sebelum memasang; pemasangan ditolak ketika verifikasi gagal. Pengaturan, riwayat, follow, dan recovery ditulis secara atomik dengan sync berkas sebelum rename; berkas korup disimpan sebagai `.bad`, record daftar yang valid diselamatkan, dan pengaturan korup kembali ke default. Tidak ada telemetri dan tidak ada akun; satu-satunya panggilan jaringan menuju situs yang kamu unduh dan penerbit mesin saat kamu memasang atau memperbarui. Thumbnail antrean dan pustaka dimuat dari CDN situs sumber, dan ZIP cadangan lokal berisi pengaturanmu, termasuk token API lokal dan URL proxy, tanpa enkripsi, jadi simpan di tempat yang aman. Lihat [`SECURITY.md`](SECURITY.md) untuk cara melaporkan celah keamanan.
+Getta mengunduh mesin unduhannya dari penerbit resminya dan memverifikasi SHA-256 yt-dlp terhadap file sums upstream sebelum memasang; pemasangan ditolak ketika verifikasi gagal. Pengaturan, riwayat, follow, dan recovery ditulis secara atomik dengan sync berkas sebelum rename; berkas korup disimpan sebagai `.bad`, record daftar yang valid diselamatkan, dan pengaturan korup kembali ke default. Tidak ada telemetri dan tidak ada akun; satu-satunya panggilan jaringan menuju situs yang kamu unduh dan penerbit mesin saat kamu memasang atau memperbarui. Thumbnail antrean dan pustaka dimuat dari CDN situs sumber, dan ZIP cadangan lokal berisi pengaturanmu, termasuk URL proxy (token API lokal tidak pernah disertakan), tanpa enkripsi, jadi simpan di tempat yang aman. Lihat [`SECURITY.md`](SECURITY.md) untuk cara melaporkan celah keamanan.
 
 ---
 

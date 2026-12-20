@@ -243,6 +243,7 @@
 				filters: [{ name: "JSON", extensions: ["json"] }]
 			});
 			if (typeof picked !== "string") return;
+			if (!window.confirm(t("queue.importQueueConfirm"))) return;
 			const count = await api.importQueue(picked);
 			toastStore.push(t("queue.queueImported", { count }), "success");
 			void downloadsStore.refresh();

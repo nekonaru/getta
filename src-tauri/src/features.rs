@@ -322,7 +322,20 @@ pub fn create_backup(data_dir: &Path, dest: &Path) -> Result<(), String> {
         if path.is_file() {
             zip.start_file(name, options)
                 .map_err(|e| e.to_string())?;
-            let bytes = std::fs::read(&path).map_err(|e| e.to_string())?;
+            let mut bytes = std::fs::read(&path).map_err(|e| e.to_string())?;
+            if name == "settings.json" {
+                // A backup can be shared. Never include the local API token;
+                // it is regenerated when the API is enabled again.
+                if let Ok(mut value) = serde_json::from_slice::<serde_json::Value>(&bytes) {
+                    if let Some(object) = value.as_object_mut() {
+                        object.insert(
+                            "api_token".to_string(),
+                            serde_json::Value::String(String::new()),
+                        );
+                    }
+                    bytes = serde_json::to_vec_pretty(&value).unwrap_or(bytes);
+                }
+            }
             use std::io::Write;
             zip.write_all(&bytes).map_err(|e| e.to_string())?;
         }

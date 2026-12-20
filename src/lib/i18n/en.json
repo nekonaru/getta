@@ -100,6 +100,7 @@
 		"noMatches": "Nothing matches that search.",
 		"exportQueue": "Export queue",
 		"importQueue": "Import queue",
+		"importQueueConfirm": "Import this queue file? Its links will be added to the queue.",
 		"queueExported": "Queue exported",
 		"queueImported": "{count} links imported",
 		"historyEmpty": "No deliveries yet.",
