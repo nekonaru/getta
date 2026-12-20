@@ -93,6 +93,9 @@ pub fn batch_rename(data_dir: &Path, ids: &[String], template: &str) -> Result<u
     let _guard = crate::history::lock();
     let mut entries = history::list(data_dir);
     let mut plan: Vec<(usize, PathBuf, PathBuf)> = Vec::new();
+    // Targets chosen earlier in this plan do not exist on disk yet, so a
+    // plain exists() check would let two entries claim the same name.
+    let mut reserved: std::collections::HashSet<PathBuf> = std::collections::HashSet::new();
     for (index, entry) in entries.iter().enumerate() {
         if !ids.contains(&entry.id) {
             continue;
@@ -122,11 +125,12 @@ pub fn batch_rename(data_dir: &Path, ids: &[String], template: &str) -> Result<u
         }
         let mut target = parent.join(format!("{safe}.{ext}"));
         let mut counter = 1;
-        while target.exists() && target != source {
+        while target != source && (target.exists() || reserved.contains(&target)) {
             target = parent.join(format!("{safe} ({counter}).{ext}"));
             counter += 1;
         }
         if target != source {
+            reserved.insert(target.clone());
             plan.push((index, source, target));
         }
     }
@@ -432,6 +436,57 @@ mod tests {
         assert_eq!(sanitize_segment("...hidden..."), "hidden");
         assert_eq!(sanitize_segment("  spaced name  "), "spaced name");
         assert_eq!(sanitize_segment(""), "");
+    }
+
+    fn history_entry(id: &str, path: &Path) -> crate::models::HistoryEntry {
+        crate::models::HistoryEntry {
+            id: id.to_string(),
+            url: "https://example.com/v".to_string(),
+            platform: "Web".to_string(),
+            title: "same".to_string(),
+            file_path: Some(path.to_string_lossy().into_owned()),
+            file_size_bytes: None,
+            success: true,
+            error: None,
+            completed_at: 0,
+            thumbnail_url: None,
+            quality: None,
+            download_mode: None,
+            tags: Vec::new(),
+            rating: 0,
+            note: String::new(),
+            favorite: false,
+            watch_later: false,
+        }
+    }
+
+    #[test]
+    fn batch_rename_never_overwrites() {
+        let dir = std::env::temp_dir().join(format!("getta-rename-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let a = dir.join("a.mp4");
+        let b = dir.join("b.mp4");
+        std::fs::write(&a, b"a").unwrap();
+        std::fs::write(&b, b"b").unwrap();
+        let entries = vec![history_entry("1", &a), history_entry("2", &b)];
+        storage::write_json_atomic(&dir.join("history.json"), &entries).unwrap();
+
+        let changed = batch_rename(&dir, &["1".to_string(), "2".to_string()], "{title}").unwrap();
+        assert_eq!(changed, 2);
+
+        let media: Vec<String> = std::fs::read_dir(&dir)
+            .unwrap()
+            .flatten()
+            .filter_map(|e| e.file_name().to_str().map(str::to_string))
+            .filter(|name| name.ends_with(".mp4"))
+            .collect();
+        assert_eq!(media.len(), 2, "both files must survive: {media:?}");
+        for entry in history::list(&dir) {
+            let path = entry.file_path.unwrap_or_default();
+            assert!(std::path::Path::new(&path).is_file(), "history points at {path}");
+        }
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
