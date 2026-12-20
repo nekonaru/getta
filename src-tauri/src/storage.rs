@@ -107,6 +107,25 @@ where
                     }
                 }
             }
+            // Objects (settings) are salvaged field by field: start from the
+            // defaults and keep each field that still deserializes, so one bad
+            // value cannot reset every setting.
+            if let Ok(serde_json::Value::Object(map)) = serde_json::from_str::<serde_json::Value>(&text) {
+                if let Ok(serde_json::Value::Object(base)) = serde_json::to_value(T::default()) {
+                    let mut merged = base;
+                    for (key, value) in map {
+                        let mut candidate = merged.clone();
+                        candidate.insert(key.clone(), value.clone());
+                        if serde_json::from_value::<T>(serde_json::Value::Object(candidate)).is_ok() {
+                            merged.insert(key, value);
+                        }
+                    }
+                    if let Ok(recovered) = serde_json::from_value::<T>(serde_json::Value::Object(merged)) {
+                        let _ = write_json_atomic(path, &recovered);
+                        return recovered;
+                    }
+                }
+            }
             T::default()
         }
     }
@@ -129,6 +148,27 @@ mod tests {
         std::fs::write(&path, "{not json").unwrap();
         let value: serde_json::Value = read_json_or_default(&path);
         assert_eq!(value, serde_json::Value::Null);
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[derive(serde::Serialize, serde::Deserialize, Default, PartialEq, Debug)]
+    struct Sample {
+        a: u32,
+        b: String,
+    }
+
+    #[test]
+    fn object_state_keeps_valid_fields() {
+        let dir = std::env::temp_dir().join(format!("getta-salvage-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("settings.json");
+        // b has the wrong type, a is valid.
+        std::fs::write(&path, r#"{"a": 7, "b": 5}"#).unwrap();
+        let value: Sample = read_json_or_default(&path);
+        assert_eq!(value, Sample { a: 7, b: String::new() });
+        // The salvaged state is written back, not lost on the next launch.
+        let reread: Sample = read_json(&path).unwrap();
+        assert_eq!(reread, value);
         std::fs::remove_dir_all(&dir).ok();
     }
 }
