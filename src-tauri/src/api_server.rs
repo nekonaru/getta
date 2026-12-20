@@ -6,7 +6,50 @@ use tauri::Manager;
 
 use crate::models::StartOptions;
 
-pub async fn serve(app: tauri::AppHandle, port: u16, token: String) {
+/// Token used by the running server. Updated in place so a new token takes
+/// effect without restarting the process.
+static TOKEN: std::sync::OnceLock<std::sync::RwLock<String>> = std::sync::OnceLock::new();
+static SHUTDOWN: std::sync::OnceLock<
+    std::sync::Mutex<Option<tokio::sync::oneshot::Sender<()>>>,
+> = std::sync::OnceLock::new();
+
+fn token_cell() -> &'static std::sync::RwLock<String> {
+    TOKEN.get_or_init(|| std::sync::RwLock::new(String::new()))
+}
+
+fn shutdown_cell() -> &'static std::sync::Mutex<Option<tokio::sync::oneshot::Sender<()>>> {
+    SHUTDOWN.get_or_init(|| std::sync::Mutex::new(None))
+}
+
+/// Start (or restart) the loopback server with the given token.
+pub fn start(app: tauri::AppHandle, token: String) {
+    *token_cell().write().unwrap_or_else(|e| e.into_inner()) = token;
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    {
+        let mut cell = shutdown_cell().lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(old) = cell.take() {
+            let _ = old.send(());
+        }
+        *cell = Some(tx);
+    }
+    tauri::async_runtime::spawn(async move {
+        serve(app, 17842, rx).await;
+    });
+}
+
+/// Stop the server if it is running.
+pub fn stop() {
+    let mut cell = shutdown_cell().lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(old) = cell.take() {
+        let _ = old.send(());
+    }
+}
+
+pub async fn serve(
+    app: tauri::AppHandle,
+    port: u16,
+    mut shutdown: tokio::sync::oneshot::Receiver<()>,
+) {
     let listener = match tokio::net::TcpListener::bind(("127.0.0.1", port)).await {
         Ok(listener) => listener,
         Err(e) => {
@@ -18,7 +61,11 @@ pub async fn serve(app: tauri::AppHandle, port: u16, token: String) {
         std::sync::OnceLock::new();
     let sem = CONN_SEM.get_or_init(|| std::sync::Arc::new(tokio::sync::Semaphore::new(8)));
     loop {
-        let Ok((mut stream, _)) = listener.accept().await else {
+        let accepted = tokio::select! {
+            _ = &mut shutdown => break,
+            accepted = listener.accept() => accepted,
+        };
+        let Ok((mut stream, _)) = accepted else {
             continue;
         };
         let Ok(permit) = sem.clone().try_acquire_owned() else {
@@ -26,16 +73,19 @@ pub async fn serve(app: tauri::AppHandle, port: u16, token: String) {
             continue;
         };
         let app = app.clone();
-        let token = token.clone();
         tauri::async_runtime::spawn(async move {
             let _permit = permit;
-            handle(&app, &mut stream, &token).await;
+            handle(&app, &mut stream).await;
         });
     }
 }
 
-async fn handle(app: &tauri::AppHandle, stream: &mut tokio::net::TcpStream, token: &str) {
+async fn handle(app: &tauri::AppHandle, stream: &mut tokio::net::TcpStream) {
     use tokio::io::AsyncReadExt;
+    let token = token_cell()
+        .read()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone();
     let mut buffer = Vec::with_capacity(8192);
     let mut chunk = [0u8; 4096];
     // Read until the header terminator, then keep reading the declared body.
@@ -74,7 +124,7 @@ async fn handle(app: &tauri::AppHandle, stream: &mut tokio::net::TcpStream, toke
     let authorized = request.lines().any(|line| {
         line.to_ascii_lowercase()
             .starts_with("authorization:")
-            && line.contains(token)
+            && line.contains(&token)
     });
     let (status, body): (u16, String) = if !authorized {
         (401, "{\"error\":\"unauthorized\"}".to_string())

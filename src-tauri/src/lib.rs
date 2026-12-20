@@ -190,13 +190,20 @@ pub fn run() {
                 .unwrap_or((false, String::new()));
             if api_enabled {
                 let token = if api_token.trim().is_empty() {
-                    uuid::Uuid::new_v4().to_string()
+                    let generated = uuid::Uuid::new_v4().to_string();
+                    // Persist it so the token shown in Settings matches the
+                    // one the server uses, across restarts.
+                    if let Some(state) = api_app.try_state::<AppState>() {
+                        if let Ok(mut settings) = state.settings.lock() {
+                            settings.api_token = generated.clone();
+                            let _ = crate::settings::save(&state.data_dir, &settings);
+                        }
+                    }
+                    generated
                 } else {
                     api_token
                 };
-                tauri::async_runtime::spawn(async move {
-                    crate::api_server::serve(api_app, 17842, token).await;
-                });
+                crate::api_server::start(api_app, token);
             }
 
             // Poll RSS feeds and the clipboard for new links.

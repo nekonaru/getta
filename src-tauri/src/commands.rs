@@ -876,6 +876,25 @@ pub async fn settings_update(
         }
     }
     crate::tray::rebuild(&app, &merged.language);
+    // Apply local API changes immediately: the toggle and the token must not
+    // wait for a restart.
+    if patch.get("api_enabled").is_some() || patch.get("api_token").is_some() {
+        if merged.api_enabled {
+            let mut token = merged.api_token.clone();
+            if token.trim().is_empty() {
+                token = uuid::Uuid::new_v4().to_string();
+                if let Ok(mut current) = state.settings.lock() {
+                    current.api_token = token.clone();
+                    let snapshot = current.clone();
+                    let data_dir = state.data_dir.clone();
+                    let _ = crate::settings::save(&data_dir, &snapshot);
+                }
+            }
+            crate::api_server::start(app.clone(), token);
+        } else {
+            crate::api_server::stop();
+        }
+    }
     if let Some(state) = app.try_state::<AppState>() {
         state.queue.try_start_next(&app);
     }
