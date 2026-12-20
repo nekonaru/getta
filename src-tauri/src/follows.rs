@@ -203,7 +203,10 @@ fn now_secs() -> i64 {
 /// Resolve a channel URL and record it as followed. The backlog is baselined,
 /// not downloaded.
 pub async fn follow_add(app: &AppHandle, url: &str) -> Result<FollowChannel, String> {
-    let target = channel_target(url);
+    // Only http(s) links may reach yt-dlp. This also rejects arguments that
+    // start with '-' and would otherwise be parsed as yt-dlp options.
+    let url = crate::queue::validate_url(url)?;
+    let target = channel_target(&url);
     let value = fetch_flat_playlist(app, &target).await?;
     let (title, entries) = entries_from_json(&value);
     if entries.is_empty() {
@@ -215,7 +218,7 @@ pub async fn follow_add(app: &AppHandle, url: &str) -> Result<FollowChannel, Str
         .unwrap_or_else(|| PathBuf::from("."));
     let follow = FollowChannel {
         id: uuid::Uuid::new_v4().to_string(),
-        url: url.trim().to_string(),
+        url: url.clone(),
         title,
         added_at: now_secs(),
         last_checked_at: Some(now_secs()),
