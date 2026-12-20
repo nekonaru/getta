@@ -2474,6 +2474,7 @@ pub async fn run_tool(app: &tauri::AppHandle, mut request: crate::models::ToolRe
 /* ========== analysis (preview without downloading) ========== */
 
 pub async fn analyze(app: &tauri::AppHandle, url: &str) -> Result<Analysis, String> {
+    validate_url(url)?;
     let trimmed = validate_url(url)?;
     let is_search = trimmed.to_ascii_lowercase().starts_with("ytsearch");
     let platform_name = if is_search {

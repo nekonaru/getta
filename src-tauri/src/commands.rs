@@ -749,6 +749,28 @@ pub async fn restore_backup(
     })
     .await
     .map_err(|e| e.to_string())??;
+    // A backup is a local file, but it can still carry engine paths that
+    // point anywhere. Keep only values that are valid on this machine.
+    let mut restored = restored;
+    for path in [&mut restored.ytdlp_path, &mut restored.ffmpeg_path] {
+        let valid = path
+            .as_deref()
+            .map(str::trim)
+            .filter(|v| !v.is_empty())
+            .map(|v| std::path::Path::new(v).is_file())
+            .unwrap_or(false);
+        if !valid {
+            *path = None;
+        }
+    }
+    if !std::path::Path::new(restored.output_dir.trim()).is_dir() {
+        restored.output_dir = dirs::download_dir()
+            .map(|p| p.to_string_lossy().into_owned())
+            .unwrap_or_else(|| ".".to_string());
+    }
+    if let Err(e) = crate::settings::save(&state.data_dir, &restored) {
+        tracing::warn!("could not persist sanitised restored settings: {e}");
+    }
     if let Ok(mut current) = state.settings.lock() {
         *current = restored;
     }
