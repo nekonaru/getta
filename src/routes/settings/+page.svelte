@@ -775,6 +775,7 @@
 						<p class="muted">{t("settings.apiHint")}</p>
 						{#if settings.api_token}
 							<p class="mono api-token">{settings.api_token}</p>
+							<button disabled={patching} class="btn btn-sm btn-ghost" onclick={() => patch({ api_token: crypto.randomUUID() })}>{t("settings.rotateToken")}</button>
 						{:else}
 							<button class="btn btn-sm" onclick={() => patch({ api_token: crypto.randomUUID() })}>{t("settings.generateToken")}</button>
 						{/if}

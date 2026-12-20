@@ -484,7 +484,8 @@
 		"installDone": "Installed {name} {version}",
 		"installLatest": "{name} is already up to date ({version})",
 		"installMissing": "The engine is still not detected after installing.",
-		"engineStatusFailed": "The engine status could not be loaded."
+		"engineStatusFailed": "The engine status could not be loaded.",
+		"rotateToken": "Rotate token"
 	},
 	"about": {
 		"tagline": "Every link, delivered.",

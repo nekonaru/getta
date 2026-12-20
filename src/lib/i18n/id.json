@@ -484,7 +484,8 @@
 		"installDone": "{name} {version} terpasang",
 		"installLatest": "{name} sudah versi terbaru ({version})",
 		"installMissing": "Mesin masih tidak terdeteksi setelah pemasangan.",
-		"engineStatusFailed": "Status mesin tidak bisa dimuat."
+		"engineStatusFailed": "Status mesin tidak bisa dimuat.",
+		"rotateToken": "Ganti token"
 	},
 	"about": {
 		"tagline": "Setiap tautan, terkirim.",

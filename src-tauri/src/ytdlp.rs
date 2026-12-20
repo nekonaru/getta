@@ -286,8 +286,12 @@ pub async fn install_ffmpeg(data_dir: &Path) -> Result<PathBuf, EngineError> {
 
     #[cfg(windows)]
     let urls = vec![
-        "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip",
+        "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip",
     ];
+    // The Windows publisher ships a checksum manifest next to every asset.
+    #[cfg(windows)]
+    const FFMPEG_SUMS_URL: &str =
+        "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/latest/checksums.sha256";
     #[cfg(target_os = "macos")]
     let urls = vec![
         "https://evermeet.cx/ffmpeg/getrelease/zip?unlink=1",
@@ -296,6 +300,19 @@ pub async fn install_ffmpeg(data_dir: &Path) -> Result<PathBuf, EngineError> {
 
     for url in urls {
         let bytes = fetch_bytes(url).await?;
+        #[cfg(windows)]
+        {
+            // Verify before anything is extracted or executed.
+            let sums = String::from_utf8(fetch_bytes(FFMPEG_SUMS_URL).await?)
+                .map_err(|_| EngineError::VerificationFailed)?;
+            let asset = url.rsplit('/').next().unwrap_or_default();
+            let expected = parse_sums(&sums, asset).ok_or(EngineError::ChecksumMismatch)?;
+            let actual = sha256_hex(&bytes);
+            if !actual.eq_ignore_ascii_case(&expected) {
+                tracing::warn!("FFmpeg checksum mismatch: expected {expected}, got {actual}");
+                return Err(EngineError::ChecksumMismatch);
+            }
+        }
         // A valid FFmpeg archive is several megabytes. A tiny response is
         // treated as a bad mirror or an error page rather than executed.
         if bytes.len() < 1_000_000 {
