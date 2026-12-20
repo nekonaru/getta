@@ -292,3 +292,20 @@ pub struct ToolFinishedEvent {
     pub output: Option<String>,
     pub message: Option<String>,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn for_url_uses_defaults() {
+        let options = StartOptions::for_url("https://example.com/v");
+        assert_eq!(options.url, "https://example.com/v");
+        assert_eq!(options.download_mode, "auto");
+        assert_eq!(options.quality, "best");
+        assert!(options.format_id.is_none());
+        assert!(options.output_dir.is_none());
+        assert_eq!(options.priority, 0);
+        assert!(!options.direct);
+    }
+}
