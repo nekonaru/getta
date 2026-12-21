@@ -128,6 +128,61 @@ impl QueueItem {
     }
 }
 
+/// The fields that decide whether a queued item may start. Kept separate
+/// from QueueItem so the scheduling rules are testable without an app handle.
+#[derive(Clone, Copy, Debug)]
+struct Runnable {
+    id: u64,
+    generation: u64,
+    priority: i32,
+    status: QueueStatus,
+    next_attempt_at: Option<i64>,
+    not_before: Option<i64>,
+    after_id: Option<u64>,
+}
+
+impl From<&QueueItem> for Runnable {
+    fn from(item: &QueueItem) -> Self {
+        Self {
+            id: item.id,
+            generation: item.generation,
+            priority: item.priority,
+            status: item.status,
+            next_attempt_at: item.next_attempt_at,
+            not_before: item.not_before,
+            after_id: item.after_id,
+        }
+    }
+}
+
+/// Items to start now as (id, generation), highest priority first and stable
+/// within a priority so the user's manual order survives. `finished` holds
+/// done or failed ids for `after_id` dependencies.
+fn select_runnable(
+    items: impl IntoIterator<Item = Runnable>,
+    finished: &std::collections::HashSet<u64>,
+    now: i64,
+    free: u32,
+) -> Vec<(u64, u64)> {
+    if free == 0 {
+        return Vec::new();
+    }
+    let mut queued: Vec<(i32, u64, u64)> = items
+        .into_iter()
+        .filter(|i| i.status == QueueStatus::Queued)
+        .filter(|i| i.next_attempt_at.map_or(true, |at| at <= now))
+        .filter(|i| i.not_before.map_or(true, |at| at <= now))
+        .filter(|i| i.after_id.map_or(true, |id| finished.contains(&id)))
+        .map(|i| (i.priority, i.id, i.generation))
+        .collect();
+    queued.sort_by(|a, b| b.0.cmp(&a.0));
+    queued
+        .into_iter()
+        .take(free as usize)
+        .map(|(_, id, generation)| (id, generation))
+        .collect()
+}
+
 struct QueueInner {
     items: Vec<QueueItem>,
 }
@@ -375,8 +430,7 @@ impl QueueManager {
                 }
             }
         }
-        let mut to_spawn: Vec<(u64, u64)> = Vec::new();
-        {
+        let to_spawn = {
             let mut inner = self.inner.lock().unwrap_or_else(|e| e.into_inner());
             let running = inner.items.iter().filter(|i| i.status == QueueStatus::Active).count() as u32;
             let free = max_concurrent.saturating_sub(running);
@@ -387,19 +441,10 @@ impl QueueManager {
                 .filter(|i| matches!(i.status, QueueStatus::Done | QueueStatus::Error))
                 .map(|i| i.id)
                 .collect();
-            let mut queued: Vec<(i32, u64, u64)> = inner
-                .items
-                .iter()
-                .filter(|i| i.status == QueueStatus::Queued)
-                .filter(|i| i.next_attempt_at.map_or(true, |at| at <= now))
-                .filter(|i| i.not_before.map_or(true, |at| at <= now))
-                .filter(|i| i.after_id.map_or(true, |id| finished.contains(&id)))
-                .map(|i| (i.priority, i.id, i.generation))
-                .collect();
-            // Higher priority first, stable within the same priority so the
-            // user's manual order survives.
-            queued.sort_by(|a, b| b.0.cmp(&a.0));
-            for (_, id, generation) in queued.into_iter().take(free as usize) {
+            let selected =
+                select_runnable(inner.items.iter().map(Runnable::from), &finished, now, free);
+            let mut to_spawn = Vec::with_capacity(selected.len());
+            for (id, generation) in selected {
                 if let Some(item) = inner.items.iter_mut().find(|i| i.id == id) {
                     item.status = QueueStatus::Active;
                     item.phase = Some("starting".to_string());
@@ -408,7 +453,8 @@ impl QueueManager {
                     to_spawn.push((id, generation));
                 }
             }
-        }
+            to_spawn
+        };
         for (id, generation) in to_spawn {
             spawn_job(app.clone(), id, generation);
         }
@@ -2138,5 +2184,68 @@ mod tests {
         let paths = vec![kept.clone(), gone.to_string_lossy().into_owned()];
         assert_eq!(existing_files(paths), vec![kept]);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    fn runnable(id: u64, priority: i32) -> Runnable {
+        Runnable {
+            id,
+            generation: id * 10,
+            priority,
+            status: QueueStatus::Queued,
+            next_attempt_at: None,
+            not_before: None,
+            after_id: None,
+        }
+    }
+
+    #[test]
+    fn select_runnable_orders_by_priority_and_limits_slots() {
+        let items = vec![runnable(1, 0), runnable(2, 5), runnable(3, 3)];
+        let selected = select_runnable(items, &std::collections::HashSet::new(), 100, 2);
+        assert_eq!(selected, vec![(2, 20), (3, 30)]);
+    }
+
+    #[test]
+    fn select_runnable_is_stable_within_a_priority() {
+        let items = vec![runnable(1, 1), runnable(2, 1), runnable(3, 1)];
+        let selected = select_runnable(items, &std::collections::HashSet::new(), 100, 2);
+        assert_eq!(selected, vec![(1, 10), (2, 20)]);
+    }
+
+    #[test]
+    fn select_runnable_respects_schedule_and_retry_time() {
+        let mut later = runnable(1, 0);
+        later.not_before = Some(200);
+        let mut retry = runnable(2, 0);
+        retry.next_attempt_at = Some(200);
+        let mut due = runnable(3, 0);
+        due.not_before = Some(50);
+        due.next_attempt_at = Some(50);
+        let selected = select_runnable(vec![later, retry, due], &std::collections::HashSet::new(), 100, 5);
+        assert_eq!(selected, vec![(3, 30)]);
+    }
+
+    #[test]
+    fn select_runnable_waits_for_after_id() {
+        let mut dependent = runnable(2, 0);
+        dependent.after_id = Some(1);
+        assert!(select_runnable(vec![dependent], &std::collections::HashSet::new(), 100, 5).is_empty());
+        let finished: std::collections::HashSet<u64> = [1].into_iter().collect();
+        assert_eq!(select_runnable(vec![dependent], &finished, 100, 5), vec![(2, 20)]);
+    }
+
+    #[test]
+    fn select_runnable_skips_items_that_are_not_queued() {
+        let mut active = runnable(1, 9);
+        active.status = QueueStatus::Active;
+        let mut paused = runnable(2, 9);
+        paused.status = QueueStatus::Paused;
+        let selected = select_runnable(
+            vec![active, paused, runnable(3, 0)],
+            &std::collections::HashSet::new(),
+            100,
+            5,
+        );
+        assert_eq!(selected, vec![(3, 30)]);
     }
 }
