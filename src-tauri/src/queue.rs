@@ -1848,6 +1848,14 @@ async fn run_job(app: tauri::AppHandle, id: u64, generation: u64) {
     }
 }
 
+/// Exponential backoff for a retry, with a 10 minute ceiling.
+fn retry_delay_secs(base_delay: u64, multiplier: f64, retry_count: u32) -> u64 {
+    ((base_delay as f64) * multiplier.powi(retry_count.min(6) as i32))
+        .round()
+        .max(1.0)
+        .min(600.0) as u64
+}
+
 fn finalize_maybe_retry(app: &tauri::AppHandle, id: u64, message: &str) {
     let (max_retries, base_delay, multiplier, storm_cap) = app
         .try_state::<AppState>()
@@ -1877,10 +1885,7 @@ fn finalize_maybe_retry(app: &tauri::AppHandle, id: u64, message: &str) {
         && retry_count < max_retries;
 
     if can_retry {
-        let delay_secs = ((base_delay as f64) * multiplier.powi(retry_count.min(6) as i32))
-            .round()
-            .max(1.0)
-            .min(600.0) as u64;
+        let delay_secs = retry_delay_secs(base_delay, multiplier, retry_count);
         // Count and claim the retry slot under one lock. Checking first and
         // writing later lets several failures all see a free slot.
         let claimed = app
@@ -2107,6 +2112,18 @@ mod tests {
         let args = build_args("https://example.com/v", DownloadMode::Auto, "best", None, None, &test_settings(), "/tmp/out");
         let pos = args.iter().position(|a| a == "--").expect("-- separator");
         assert_eq!(args.get(pos + 1).map(String::as_str), Some("https://example.com/v"));
+    }
+
+    #[test]
+    fn retry_delay_grows_and_caps() {
+        assert_eq!(retry_delay_secs(2, 2.0, 0), 2);
+        assert_eq!(retry_delay_secs(2, 2.0, 2), 8);
+        assert_eq!(retry_delay_secs(2, 2.0, 6), 128);
+        // The exponent is capped at 6, and the delay at 10 minutes.
+        assert_eq!(retry_delay_secs(2, 2.0, 20), 128);
+        assert_eq!(retry_delay_secs(100, 2.0, 6), 600);
+        // A zero base delay still waits at least a second.
+        assert_eq!(retry_delay_secs(0, 2.0, 0), 1);
     }
 
     #[test]

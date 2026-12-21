@@ -5,9 +5,8 @@ use std::path::{Path, PathBuf};
 
 use reqwest::Client;
 
-const RELEASE_DOWNLOAD_BASE: &str =
-    "https://github.com/yt-dlp/yt-dlp/releases/latest/download";
-const SUMS_URL: &str = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/SHA2-256SUMS";
+const RELEASE_BASE: &str = "https://github.com/yt-dlp/yt-dlp/releases";
+const LATEST_RELEASE: &str = "https://github.com/yt-dlp/yt-dlp/releases/latest";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EngineError {
@@ -223,6 +222,22 @@ async fn fetch_to_file(url: &str, path: &Path) -> Result<(u64, String), EngineEr
     Ok((size, hex::encode(hasher.finalize())))
 }
 
+/// Resolve "latest" once, so the sums file and the binary come from the same
+/// release even when a new one is published mid-install.
+async fn latest_ytdlp_tag() -> Option<String> {
+    let response = engine_client().get(LATEST_RELEASE).send().await.ok()?;
+    tag_from_release_url(response.url().as_str())
+}
+
+fn tag_from_release_url(url: &str) -> Option<String> {
+    let tag = url.trim_end_matches('/').rsplit('/').next()?.trim();
+    if tag.is_empty() || tag == "latest" {
+        None
+    } else {
+        Some(tag.to_string())
+    }
+}
+
 /// Download and verify the latest yt-dlp release into `data_dir/bin`.
 /// Refuses to install when the checksum cannot be verified.
 pub async fn install_ytdlp(data_dir: &Path) -> Result<PathBuf, EngineError> {
@@ -243,7 +258,11 @@ pub async fn install_ytdlp(data_dir: &Path) -> Result<PathBuf, EngineError> {
         "yt-dlp_linux"
     };
 
-    let sums = String::from_utf8(fetch_bytes(SUMS_URL).await?)
+    let base = match latest_ytdlp_tag().await {
+        Some(tag) => format!("{RELEASE_BASE}/download/{tag}"),
+        None => format!("{RELEASE_BASE}/latest/download"),
+    };
+    let sums = String::from_utf8(fetch_bytes(&format!("{base}/SHA2-256SUMS")).await?)
         .map_err(|_| EngineError::VerificationFailed)?;
     let expected = parse_sums(&sums, asset).ok_or(EngineError::ChecksumMismatch)?;
 
@@ -259,7 +278,7 @@ pub async fn install_ytdlp(data_dir: &Path) -> Result<PathBuf, EngineError> {
         .unwrap_or(0);
     let tmp = staging_path(&target, &format!("tmp-{}-{nanos}-{suffix}", std::process::id()));
     let _ = std::fs::remove_file(&tmp);
-    let (_size, actual) = fetch_to_file(&format!("{RELEASE_DOWNLOAD_BASE}/{asset}"), &tmp).await?;
+    let (_size, actual) = fetch_to_file(&format!("{base}/{asset}"), &tmp).await?;
     if !actual.eq_ignore_ascii_case(&expected) {
         tracing::warn!("checksum mismatch for {asset}: expected {expected}, got {actual}");
         let _ = std::fs::remove_file(&tmp);
@@ -733,6 +752,22 @@ mod tests {
         assert_eq!(classify_error("This video is private"), ("restricted", false));
         assert_eq!(classify_error("ffmpeg postprocessing failed"), ("postprocess_failed", false));
         assert_eq!(classify_error("some odd network blip"), ("unknown", true));
+    }
+
+    #[test]
+    fn release_tag_parses_tag_url() {
+        assert_eq!(
+            tag_from_release_url("https://github.com/yt-dlp/yt-dlp/releases/tag/2026.12.01"),
+            Some("2026.12.01".to_string())
+        );
+        assert_eq!(
+            tag_from_release_url("https://github.com/yt-dlp/yt-dlp/releases/tag/2026.12.01/"),
+            Some("2026.12.01".to_string())
+        );
+        assert_eq!(
+            tag_from_release_url("https://github.com/yt-dlp/yt-dlp/releases/latest"),
+            None
+        );
     }
 
     #[test]
