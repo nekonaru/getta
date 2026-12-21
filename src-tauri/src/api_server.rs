@@ -127,22 +127,9 @@ async fn handle(app: &tauri::AppHandle, stream: &mut tokio::net::TcpStream) {
         }
     }
     let request = String::from_utf8_lossy(&buffer).to_string();
-    let provided = request
-        .lines()
-        .find(|line| line.to_ascii_lowercase().starts_with("authorization:"))
-        .and_then(|line| line.split_once(':'))
-        .map(|(_, value)| value.trim())
-        .map(|value| {
-            value
-                .strip_prefix("Bearer ")
-                .or_else(|| value.strip_prefix("bearer "))
-                .unwrap_or(value)
-        })
-        .unwrap_or("");
+    let provided = bearer_token(&request);
     let authorized = constant_time_eq(provided.as_bytes(), token.as_bytes());
-    let mut request_line = request.lines().next().unwrap_or("").split_whitespace();
-    let method = request_line.next().unwrap_or("");
-    let route = request_line.next().unwrap_or("");
+    let (method, route) = request_route(&request);
     let (status, body): (u16, String) = if !authorized {
         (401, "{\"error\":\"unauthorized\"}".to_string())
     } else if method == "GET" && route == "/status" {
@@ -196,6 +183,28 @@ fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
     diff == 0
 }
 
+/// Method and path from the request line. Matching is exact, so
+/// `/status-anything` is not the status route.
+fn request_route(request: &str) -> (&str, &str) {
+    let mut parts = request.lines().next().unwrap_or("").split_whitespace();
+    (parts.next().unwrap_or(""), parts.next().unwrap_or(""))
+}
+
+/// Token from the Authorization header. The scheme is case-insensitive and
+/// the token itself keeps its case.
+fn bearer_token(request: &str) -> &str {
+    let value = request
+        .lines()
+        .find(|line| line.to_ascii_lowercase().starts_with("authorization:"))
+        .and_then(|line| line.split_once(':'))
+        .map(|(_, value)| value.trim())
+        .unwrap_or("");
+    match value.split_once(' ') {
+        Some((scheme, rest)) if scheme.eq_ignore_ascii_case("bearer") => rest.trim(),
+        _ => value,
+    }
+}
+
 async fn respond(stream: &mut tokio::net::TcpStream, status: u16, body: &str) {
     use tokio::io::AsyncWriteExt;
     let reason = match status {
@@ -224,5 +233,21 @@ mod tests {
         assert!(!constant_time_eq(b"abc", b"ab"));
         assert!(!constant_time_eq(b"", b"a"));
         assert!(constant_time_eq(b"", b""));
+    }
+
+    #[test]
+    fn request_route_is_exact() {
+        assert_eq!(request_route("GET /status HTTP/1.1"), ("GET", "/status"));
+        assert_eq!(request_route("POST /add HTTP/1.1"), ("POST", "/add"));
+        assert_eq!(request_route("GET /status-extra HTTP/1.1"), ("GET", "/status-extra"));
+        assert_eq!(request_route(""), ("", ""));
+    }
+
+    #[test]
+    fn bearer_token_handles_scheme_case() {
+        assert_eq!(bearer_token("Authorization: Bearer abc"), "abc");
+        assert_eq!(bearer_token("authorization: bearer AbC"), "AbC");
+        assert_eq!(bearer_token("Authorization: abc"), "abc");
+        assert_eq!(bearer_token("X-Other: abc"), "");
     }
 }

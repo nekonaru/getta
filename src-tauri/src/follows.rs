@@ -115,6 +115,22 @@ fn channel_key(url: &str) -> String {
         .to_ascii_lowercase()
 }
 
+/// Keep the newest ids (front of the list), drop duplicates and cap the
+/// baseline so the file cannot grow forever.
+fn trim_seen_ids(ids: Vec<String>, cap: usize) -> Vec<String> {
+    let mut kept: Vec<String> = Vec::new();
+    for id in ids {
+        if kept.contains(&id) {
+            continue;
+        }
+        kept.push(id);
+        if kept.len() >= cap {
+            break;
+        }
+    }
+    kept
+}
+
 async fn fetch_flat_playlist(app: &AppHandle, target: &str) -> Result<Value, String> {
     let (settings, data_dir) = {
         let Some(state) = app.try_state::<AppState>() else {
@@ -304,17 +320,7 @@ pub async fn check_and_enqueue(app: &AppHandle, id: &str) -> Result<usize, Strin
     }
 
     // Bound the baseline file while keeping the newest ids.
-    let cap = 200usize;
-    let mut deduped: Vec<String> = Vec::new();
-    for id in new_seen {
-        if !deduped.contains(&id) {
-            deduped.push(id);
-        }
-        if deduped.len() >= cap {
-            break;
-        }
-    }
-    new_seen = deduped;
+    new_seen = trim_seen_ids(new_seen, 200);
     // Re-read the file now. A settings toggle during the 45s fetch may have
     // changed this record; overwrite only the fields this check owns.
     let mut updated = list(&data_dir);
@@ -356,5 +362,27 @@ pub async fn poll_auto(app: AppHandle) {
             }
         }
         tokio::time::sleep(std::time::Duration::from_secs(300)).await;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn trim_seen_ids_keeps_newest_first() {
+        let ids: Vec<String> = (0..5).map(|i| i.to_string()).collect();
+        assert_eq!(trim_seen_ids(ids, 3), vec!["0", "1", "2"]);
+        assert_eq!(
+            trim_seen_ids(vec!["a".into(), "b".into(), "a".into()], 10),
+            vec!["a", "b"]
+        );
+    }
+
+    #[test]
+    fn channel_target_appends_videos_only_once() {
+        assert_eq!(channel_target("https://youtube.com/@x"), "https://youtube.com/@x/videos");
+        assert_eq!(channel_target("https://youtube.com/@x/videos/"), "https://youtube.com/@x/videos");
+        assert_eq!(channel_target("https://example.com/feed"), "https://example.com/feed");
     }
 }
