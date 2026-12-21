@@ -100,10 +100,13 @@
 			handledDeep.set(key, now);
 			await enqueueFromClipboardText(raw);
 		};
-		const handleDeepUrl = (raw: string) => {
+		const handleDeepUrl = async (raw: string) => {
 			// Only getta:// links are percent-encoded. Decoding a plain URL
 			// would turn %26 or %3F inside its query into different characters.
-			if (!raw.startsWith("getta://")) return handleEnqueue(raw);
+			if (!raw.startsWith("getta://")) {
+				await handleEnqueue(raw);
+				return;
+			}
 			const stripped = raw.replace(/^getta:\/\//, "");
 			let decoded = stripped;
 			try {
@@ -111,7 +114,10 @@
 			} catch {
 				/* keep the raw text */
 			}
-			return handleEnqueue(decoded);
+			// Any web page can navigate to the registered getta:// scheme, so
+			// a link that arrives from the OS asks before it joins the queue.
+			if (!window.confirm(t("layout.deepLinkConfirm", { url: decoded }))) return;
+			await handleEnqueue(decoded);
 		};
 
 		// CmdOrCtrl+Shift+D is registered on the Rust side and arrives as an event.

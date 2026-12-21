@@ -567,6 +567,7 @@
 	},
 	"layout": {
 		"engineBroken": "Mesin unduhan tidak bekerja. Pasang ulang di Pengaturan, Mesin.",
+		"deepLinkConfirm": "Tambahkan link ini ke antrean?\n{url}",
 		"dropHint": "Jatuhkan link ke mana saja untuk mengambilnya",
 		"tagline": "link masuk · file keluar",
 		"engineReady": "mesin siap",

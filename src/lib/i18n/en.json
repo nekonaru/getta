@@ -567,6 +567,7 @@
 	},
 	"layout": {
 		"engineBroken": "The download engine is not working. Reinstall it in Settings, Engine.",
+		"deepLinkConfirm": "Add this link to the queue?\n{url}",
 		"dropHint": "Drop a link anywhere to fetch it",
 		"tagline": "link in · file out",
 		"engineReady": "engine ready",
