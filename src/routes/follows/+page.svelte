@@ -132,9 +132,9 @@
 <div class="page">
 	<div class="page-inner">
 		<header class="page-head">
-			<div>
-				<p class="kicker">{t("follows.kicker")}</p>
+			<div class="page-head-text">
 				<h1 class="page-title">{t("follows.title")}</h1>
+				<p class="page-lead">{t("follows.kicker")}</p>
 			</div>
 			<span class="pill mono">{follows.length}</span>
 		</header>
@@ -168,7 +168,7 @@
 			<div class="spinner" role="status"></div>
 		{:else if follows.length === 0}
 			<div class="empty-state">
-				<svg viewBox="0 0 256 256" width="84" height="84" aria-hidden="true"><g fill="none" stroke="var(--accent)" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"><circle cx="128" cy="128" r="34"/><circle cx="128" cy="128" r="80" opacity="0.5"/><circle cx="128" cy="128" r="118" opacity="0.25"/></g></svg>
+				<svg viewBox="0 0 256 256" width="84" height="84" aria-hidden="true"><g fill="none" stroke="var(--accent-ink)" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"><circle cx="128" cy="128" r="34"/><circle cx="128" cy="128" r="80" opacity="0.5"/><circle cx="128" cy="128" r="118" opacity="0.25"/></g></svg>
 				<h2 class="empty-title">{t("follows.empty")}</h2>
 				<p class="muted">{t("follows.emptyHint")}</p>
 			</div>
@@ -220,21 +220,31 @@
 	.follow-add {
 		display: flex;
 		align-items: center;
-		gap: 12px;
-		padding: 12px 14px;
+		gap: 10px;
+		padding: 7px 7px 7px 14px;
 		margin-bottom: 16px;
+		border-radius: var(--r-lg);
+		border-color: var(--border-strong);
+		box-shadow: var(--shadow-2);
+		transition: border-color var(--dur-2) ease, box-shadow var(--dur-2) ease;
+	}
+
+	.follow-add:focus-within {
+		border-color: var(--accent-line);
+		box-shadow: 0 0 0 4px var(--accent-faint), var(--shadow-2);
+		outline: none;
 	}
 
 	.follows-toolbar {
 		display: flex;
 		justify-content: flex-end;
-		margin-bottom: 12px;
+		margin-bottom: 10px;
 	}
 
 	.follow-add svg {
-		width: 20px;
-		height: 20px;
-		stroke: var(--accent);
+		width: 18px;
+		height: 18px;
+		stroke: var(--accent-ink);
 		fill: none;
 		stroke-width: 2;
 		stroke-linecap: round;
@@ -247,17 +257,14 @@
 		border: none;
 		background: transparent;
 		font: inherit;
+		font-size: 14.5px;
 		color: inherit;
 		outline: none;
+		padding: 8px 0;
 	}
 
 	.follow-input::placeholder {
-		color: var(--muted);
-	}
-
-	.follow-add:focus-within {
-		outline: 2px solid var(--focus);
-		outline-offset: 2px;
+		color: var(--faint);
 	}
 
 	.follow-list {
@@ -266,29 +273,34 @@
 		padding: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 10px;
+		gap: 8px;
 	}
 
 	.follow-row {
 		display: flex;
 		align-items: center;
 		gap: 14px;
-		padding: 12px 14px;
+		padding: 10px 12px;
+		transition: border-color var(--dur-2) ease;
+	}
+
+	.follow-row:hover {
+		border-color: var(--border-strong);
 	}
 
 	.follow-avatar {
-		width: 48px;
-		height: 48px;
+		width: 44px;
+		height: 44px;
 		flex: none;
-		border-radius: var(--r-md);
+		border-radius: 12px;
 		background: var(--accent-faint);
-		border: 1px solid var(--border-soft);
+		border: 1px solid var(--accent-soft);
 		display: grid;
 		place-items: center;
 		font-family: var(--font-display);
 		font-weight: 800;
-		font-size: 1.2rem;
-		color: var(--accent);
+		font-size: 1.15rem;
+		color: var(--accent-ink);
 	}
 
 	.follow-meta {
@@ -302,6 +314,7 @@
 	.follow-title {
 		margin: 0;
 		font-weight: 650;
+		font-size: 13.5px;
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -316,16 +329,23 @@
 		text-decoration: none;
 	}
 
+	.follow-url:hover {
+		color: var(--text);
+		text-decoration: underline;
+	}
+
 	.follow-checked {
-		font-size: 9px;
+		font-size: 9.5px;
 		margin: 0;
 	}
 
 	.follow-actions {
 		display: flex;
 		align-items: center;
-		gap: 10px;
+		gap: 8px;
 		flex: none;
+		padding-left: 10px;
+		border-left: 1px solid var(--border-soft);
 	}
 
 	.auto-toggle {
@@ -341,6 +361,13 @@
 		line-height: 1.3;
 	}
 
+	.interval-select {
+		height: 28px;
+		font-size: 12px;
+		padding-top: 0;
+		padding-bottom: 0;
+	}
+
 	@media (max-width: 720px) {
 		.follow-row {
 			flex-wrap: wrap;
@@ -349,7 +376,9 @@
 		.follow-actions {
 			width: 100%;
 			justify-content: flex-end;
-			border-top: 1px solid var(--border);
+			border-top: 1px solid var(--border-soft);
+			border-left: none;
+			padding-left: 0;
 			padding-top: 10px;
 		}
 

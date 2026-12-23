@@ -34,9 +34,9 @@
 <div class="page">
 	<div class="page-inner">
 		<header class="page-head">
-			<div>
-				<p class="kicker">{t("support.kicker")}</p>
+			<div class="page-head-text">
 				<h1 class="page-title">{t("support.title")}</h1>
+				<p class="page-lead">{t("support.kicker")}</p>
 			</div>
 			<LogoMark size={40} />
 		</header>
@@ -80,19 +80,21 @@
 		gap: 12px;
 		border: 1px solid var(--border);
 		background: var(--card);
-		border-radius: var(--r-md);
+		border-radius: var(--r-lg);
 		padding: 14px;
 		cursor: pointer;
 		text-align: left;
 		color: inherit;
-		transition: transform 0.18s ease, border-color 0.15s ease, background 0.15s ease;
-		box-shadow: var(--shadow);
+		transition: transform var(--dur-2) var(--ease-out), border-color var(--dur-2) ease,
+			background var(--dur-2) ease, box-shadow var(--dur-2) ease;
+		box-shadow: var(--shadow-1);
 	}
 
 	.support-card:hover {
 		transform: translateY(-2px);
 		border-color: var(--border-strong);
 		background: var(--raised);
+		box-shadow: var(--shadow-2);
 	}
 
 	.support-card:active {
@@ -132,7 +134,7 @@
 		font-size: 10px;
 		letter-spacing: 0.14em;
 		text-transform: uppercase;
-		color: var(--accent);
+		color: var(--accent-ink);
 		white-space: nowrap;
 	}
 

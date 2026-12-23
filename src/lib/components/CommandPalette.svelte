@@ -182,9 +182,42 @@
 		}
 	}
 
-	onMount(() => window.addEventListener("keydown", handleKeydown));
-	onDestroy(() => window.removeEventListener("keydown", handleKeydown));
+	const onOpenRequest = () => openPalette();
+
+	onMount(() => {
+		window.addEventListener("keydown", handleKeydown);
+		window.addEventListener("getta:open-palette", onOpenRequest);
+	});
+	onDestroy(() => {
+		window.removeEventListener("keydown", handleKeydown);
+		window.removeEventListener("getta:open-palette", onOpenRequest);
+	});
+
+	function actionIcon(action: Action): string {
+		if (action.group === "nav") return "go";
+		if (action.id === "clipboard") return "clip";
+		if (action.id === "theme") return "theme";
+		if (action.id === "pause-all") return "pause";
+		if (action.id === "resume-all") return "play";
+		return "clear";
+	}
 </script>
+
+{#snippet actionGlyph(action: Action)}
+	{#if actionIcon(action) === "go"}
+		<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+	{:else if actionIcon(action) === "clip"}
+		<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="4" width="8" height="4" rx="1" /><path d="M9 6H6v15h12V6h-3" /></svg>
+	{:else if actionIcon(action) === "theme"}
+		<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor" /></svg>
+	{:else if actionIcon(action) === "pause"}
+		<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14" /></svg>
+	{:else if actionIcon(action) === "play"}
+		<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l12 7-12 7z" /></svg>
+	{:else}
+		<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 11v6M14 11v6M8 7l1-2h6l1 2" /></svg>
+	{/if}
+{/snippet}
 
 {#if open}
 	<div
@@ -199,22 +232,26 @@
 			aria-modal="true"
 			aria-label={t("palette.placeholder")}
 		>
-			<input
-				bind:this={inputEl}
-				class="palette-input"
-				type="text"
-				bind:value={query}
-				oninput={() => (selected = 0)}
-				placeholder={t("palette.placeholder")}
-				spellcheck="false"
-				autocomplete="off"
-				aria-label={t("palette.placeholder")}
-			/>
+			<div class="palette-search">
+				<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></svg>
+				<input
+					bind:this={inputEl}
+					class="palette-input"
+					type="text"
+					bind:value={query}
+					oninput={() => (selected = 0)}
+					placeholder={t("palette.placeholder")}
+					spellcheck="false"
+					autocomplete="off"
+					aria-label={t("palette.placeholder")}
+				/>
+			</div>
 			<div class="palette-list" role="listbox">
 				{#if navActions.length > 0}
 					<p class="palette-group">{t("palette.groupNav")}</p>
 					{#each navActions as action (action.id)}
 						<button class="palette-item" role="option" aria-selected={flatIndex(action) === selected} onclick={() => runAction(action)} onmousemove={() => (selected = flatIndex(action))}>
+							{@render actionGlyph(action)}
 							<span>{action.label()}</span>
 							{#if action.hint}<span class="palette-hint">{action.hint}</span>{/if}
 						</button>
@@ -224,6 +261,7 @@
 					<p class="palette-group">{t("palette.groupActions")}</p>
 					{#each actionActions as action (action.id)}
 						<button class="palette-item" role="option" aria-selected={flatIndex(action) === selected} onclick={() => runAction(action)} onmousemove={() => (selected = flatIndex(action))}>
+							{@render actionGlyph(action)}
 							<span>{action.label()}</span>
 							{#if action.hint}<span class="palette-hint">{action.hint}</span>{/if}
 						</button>
@@ -232,6 +270,11 @@
 				{#if filtered.length === 0}
 					<p class="hint" style="padding: 14px 12px">{t("palette.empty")}</p>
 				{/if}
+			</div>
+			<div class="palette-foot" aria-hidden="true">
+				<span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd></span>
+				<span><kbd class="kbd">Enter</kbd></span>
+				<span><kbd class="kbd">Esc</kbd></span>
 			</div>
 		</div>
 	</div>

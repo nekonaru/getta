@@ -208,12 +208,11 @@
 <div class="page">
 	<div class="page-inner">
 		<header class="page-head">
-			<div>
-				<p class="kicker">{t("tools.kicker")}</p>
+			<div class="page-head-text">
 				<h1 class="page-title">{t("tools.title")}</h1>
+				<p class="page-lead">{t("tools.intro")}</p>
 			</div>
 		</header>
-		<p class="intro muted">{t("tools.intro")}</p>
 
 		{#if ffmpegReady !== true}
 			<div class="engine-banner" role="alert">
@@ -333,11 +332,6 @@
 </div>
 
 <style>
-	.intro {
-		margin: 0 0 14px;
-		font-size: 13px;
-	}
-
 	.engine-banner {
 		display: flex;
 		align-items: center;
@@ -346,8 +340,8 @@
 		background: var(--warn-soft);
 		border: 1px solid var(--warn);
 		color: var(--warn);
-		border-radius: var(--r-sm);
-		padding: 10px 14px;
+		border-radius: var(--r-md);
+		padding: 8px 10px 8px 14px;
 		font-size: 12.5px;
 		font-weight: 600;
 		margin-bottom: 14px;
@@ -356,7 +350,7 @@
 	.tool-list {
 		display: flex;
 		flex-direction: column;
-		gap: 10px;
+		gap: 8px;
 	}
 
 	.group-label {
@@ -365,25 +359,40 @@
 		letter-spacing: 0.12em;
 		text-transform: uppercase;
 		color: var(--muted);
-		margin: 8px 4px -4px;
+		margin: 14px 4px 2px;
+	}
+
+	.group-label:first-child {
+		margin-top: 0;
 	}
 
 	.tool {
 		overflow: hidden;
+		transition: border-color var(--dur-2) ease, box-shadow var(--dur-2) ease;
+	}
+
+	.tool:hover {
+		border-color: var(--border-strong);
+	}
+
+	.tool.open {
+		border-color: var(--accent-line);
+		box-shadow: 0 0 0 3px var(--accent-faint);
 	}
 
 	.tool-head {
 		display: grid;
-		grid-template-columns: 52px 1fr auto;
+		grid-template-columns: 40px 1fr auto;
 		align-items: center;
-		gap: 14px;
+		gap: 12px;
 		width: 100%;
 		border: none;
 		background: transparent;
-		padding: 16px 18px;
+		padding: 12px 16px;
 		cursor: pointer;
 		text-align: left;
 		color: inherit;
+		transition: background var(--dur-1) ease;
 	}
 
 	.tool-head:hover {
@@ -391,19 +400,19 @@
 	}
 
 	.tool-icon {
-		width: 52px;
-		height: 52px;
+		width: 40px;
+		height: 40px;
 		background: var(--accent-faint);
-		border: 1px solid var(--border-soft);
-		border-radius: var(--r-md);
+		border: 1px solid var(--accent-soft);
+		border-radius: 10px;
 		display: grid;
 		place-items: center;
-		color: var(--accent);
+		color: var(--accent-ink);
 	}
 
 	.tool-icon svg {
-		width: 26px;
-		height: 26px;
+		width: 20px;
+		height: 20px;
 		stroke: currentColor;
 		fill: none;
 		stroke-width: 1.6;
@@ -414,13 +423,13 @@
 	.tool-text {
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		gap: 1px;
 		min-width: 0;
 	}
 
 	.tool-name {
-		font-weight: 680;
-		font-size: 15px;
+		font-weight: 650;
+		font-size: 14px;
 	}
 
 	.tool-desc {
@@ -428,14 +437,14 @@
 	}
 
 	.chevron {
-		width: 18px;
-		height: 18px;
+		width: 16px;
+		height: 16px;
 		stroke: var(--muted);
 		fill: none;
-		stroke-width: 1.6;
+		stroke-width: 1.8;
 		stroke-linecap: round;
 		stroke-linejoin: round;
-		transition: transform 0.2s ease;
+		transition: transform var(--dur-3) var(--ease-out);
 	}
 
 	.tool.open .chevron {
@@ -446,8 +455,10 @@
 		display: flex;
 		flex-direction: column;
 		gap: 12px;
-		border-top: 1px solid var(--border);
-		padding: 16px 18px 18px;
+		border-top: 1px solid var(--border-soft);
+		padding: 14px 16px 16px;
+		background: var(--paper);
+		animation: fade-up var(--dur-3) var(--ease-out) both;
 	}
 
 	.file-row {

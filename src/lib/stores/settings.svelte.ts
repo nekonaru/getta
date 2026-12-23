@@ -45,6 +45,7 @@ class SettingsStore {
 function applyAppearance(settings: AppSettings): void {
 	try {
 		localStorage.setItem("getta.theme", settings.theme);
+		localStorage.setItem("getta.accent", settings.accent || "#00c896");
 	} catch {
 		/* storage unavailable: theme still applies for this session */
 	}

@@ -366,40 +366,45 @@
 <div class="page">
 	<div class="page-inner">
 		<header class="page-head">
-			<div>
-				<p class="kicker">{t("library.kicker")}</p>
+			<div class="page-head-text">
 				<h1 class="page-title">{t("library.title")}</h1>
+				<p class="page-lead">{t("library.kicker")}</p>
 			</div>
 			<span class="pill mono">{t("library.count", { count: entries.length })}</span>
 		</header>
 
 		{#if entries.length === 0}
 			<div class="empty-state">
-				<svg viewBox="0 0 256 256" width="84" height="84" aria-hidden="true"><g fill="none" stroke="var(--accent)" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"><circle cx="81" cy="85" r="45"/><path d="M128 40 V152 Q128 189 91 189 Q62 189 50 163"/></g><path fill="var(--accent)" d="M88 194 Q184 190 228 92 L238 118 Q198 226 88 222 Z"/></svg>
+				<svg viewBox="0 0 256 256" width="84" height="84" aria-hidden="true"><g fill="none" stroke="var(--accent-ink)" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"><circle cx="81" cy="85" r="45"/><path d="M128 40 V152 Q128 189 91 189 Q62 189 50 163"/></g><path fill="var(--accent)" d="M88 194 Q184 190 228 92 L238 118 Q198 226 88 222 Z"/></svg>
 				<h2 class="empty-title">{t("library.empty")}</h2>
 				<p class="muted">{t("library.emptyHint")}</p>
 				<a class="btn btn-accent" href="/">{t("library.emptyCta")}</a>
 			</div>
 		{:else}
 			<div class="library-toolbar">
-				<input class="input search" type="search" bind:value={query} placeholder={t("library.search")} aria-label={t("library.search")} spellcheck="false" />
-				<label class="sort-label" for="sort">{t("library.sort")}</label>
-				<select id="sort" class="input sort-select" bind:value={sort} aria-label={t("library.sort")}>
-					<option value="newest">{t("library.sortNewest")}</option>
-					<option value="oldest">{t("library.sortOldest")}</option>
-					<option value="name">{t("library.sortName")}</option>
-					<option value="size">{t("library.sortSize")}</option>
-				</select>
-				<button class="btn btn-sm btn-ghost" onclick={() => (showStats = !showStats)}>{t("library.storage")}</button>
-				<button class="btn btn-sm btn-ghost" onclick={doExportHtml}>{t("library.exportHtml")}</button>
-				<button class="btn btn-sm btn-ghost" onclick={findDuplicates}>{t("library.findDuplicates")}</button>
-				<button class="btn btn-sm btn-ghost" onclick={enterSelectionMode}>{t("library.select")}</button>
+				<div class="library-search-row">
+					<input class="input search" type="search" bind:value={query} placeholder={t("library.search")} aria-label={t("library.search")} spellcheck="false" />
+					<label class="sort-label" for="sort">{t("library.sort")}</label>
+					<select id="sort" class="input sort-select" bind:value={sort} aria-label={t("library.sort")}>
+						<option value="newest">{t("library.sortNewest")}</option>
+						<option value="oldest">{t("library.sortOldest")}</option>
+						<option value="name">{t("library.sortName")}</option>
+						<option value="size">{t("library.sortSize")}</option>
+					</select>
+				</div>
 				<div class="filters" role="group">
 					{#each KIND_LABELS as [id, label] (id)}
 						<button class="pill pill-btn" class:active={filter === id} onclick={() => (filter = id)}>
 							{label()} ({counts[id]})
 						</button>
 					{/each}
+				</div>
+				<span class="toolbar-spacer"></span>
+				<div class="toolbar-actions">
+					<button class="btn btn-sm btn-ghost" onclick={() => (showStats = !showStats)}>{t("library.storage")}</button>
+					<button class="btn btn-sm btn-ghost" onclick={doExportHtml}>{t("library.exportHtml")}</button>
+					<button class="btn btn-sm btn-ghost" onclick={findDuplicates}>{t("library.findDuplicates")}</button>
+					<button class="btn btn-sm btn-ghost" onclick={enterSelectionMode}>{t("library.select")}</button>
 				</div>
 			</div>
 
@@ -470,6 +475,9 @@
 								{/if}
 								{#if kind === "video"}
 									<span class="media-play"><svg viewBox="0 0 24 24"><path d="M8 5l12 7-12 7z" /></svg></span>
+								{/if}
+								{#if entry.file_path?.includes(".")}
+									<span class="ext-chip mono">{(entry.file_path.split(".").pop() ?? "").toUpperCase()}</span>
 								{/if}
 							</span>
 							<span class="media-meta">
@@ -566,7 +574,7 @@
 
 <style>
 	.undo-bar {
-		padding: 12px;
+		padding: 10px 12px;
 		display: flex;
 		align-items: center;
 		gap: 10px;
@@ -584,10 +592,19 @@
 		align-items: center;
 	}
 
+	.stats-total {
+		margin: 0;
+		font-weight: 650;
+		width: 100%;
+	}
+
 	.stats-row {
 		display: flex;
 		gap: 12px;
 		min-width: 260px;
+		font-size: 12px;
+		border-bottom: 1px dashed var(--border-soft);
+		padding-bottom: 4px;
 	}
 
 	.meta-field {
@@ -595,6 +612,7 @@
 		flex-direction: column;
 		gap: 4px;
 		min-width: 180px;
+		flex: 1;
 	}
 
 	.meta-toggles {
@@ -604,27 +622,40 @@
 
 	.library-toolbar {
 		display: flex;
-		gap: 12px;
+		gap: 10px;
 		align-items: center;
 		margin-bottom: 16px;
 		flex-wrap: wrap;
 	}
 
+	.library-search-row {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		flex: 1 1 320px;
+		min-width: 250px;
+	}
+
 	.search {
 		max-width: 320px;
 		flex: 1;
+		height: 32px;
+	}
+
+	.toolbar-spacer {
+		flex: 1;
+	}
+
+	.toolbar-actions {
+		display: flex;
+		gap: 2px;
+		flex-wrap: wrap;
 	}
 
 	.filters {
 		display: flex;
-		gap: 8px;
+		gap: 6px;
 		flex-wrap: wrap;
-	}
-
-	.filters .pill-btn.active {
-		border-color: var(--accent);
-		color: var(--accent);
-		background: var(--accent-soft);
 	}
 
 	.library-grid {
@@ -632,28 +663,39 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
 		gap: 14px;
 	}
 
 	.media-card {
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
+		gap: 9px;
 		background: var(--card);
 		border: 1px solid var(--border);
-		border-radius: var(--r-md);
-		padding: 10px;
+		border-radius: var(--r-lg);
+		padding: 8px;
 		cursor: pointer;
 		text-align: left;
 		width: 100%;
-		transition: transform 0.15s ease, border-color 0.15s ease;
 		color: inherit;
+		transition: transform var(--dur-2) var(--ease-out), border-color var(--dur-2) ease,
+			box-shadow var(--dur-2) ease;
 	}
 
 	.media-card:hover {
 		transform: translateY(-2px);
 		border-color: var(--border-strong);
+		box-shadow: var(--shadow-2);
+	}
+
+	.media-card:active {
+		transform: translateY(0) scale(0.99);
+	}
+
+	.media-card.selected {
+		border-color: var(--accent);
+		box-shadow: 0 0 0 2px var(--accent-soft);
 	}
 
 	.chapters-select {
@@ -670,7 +712,7 @@
 		background: var(--warn-soft);
 		border: 1px solid var(--warn);
 		color: var(--warn);
-		border-radius: var(--r-sm);
+		border-radius: var(--r-md);
 		padding: 8px 12px;
 		font-size: 12.5px;
 		font-weight: 600;
@@ -685,16 +727,17 @@
 	}
 
 	.sort-label {
-		font-size: 11px;
+		font-size: 10.5px;
 		font-weight: 700;
-		color: var(--muted);
+		letter-spacing: 0.1em;
 		text-transform: uppercase;
-		letter-spacing: 0.05em;
+		color: var(--muted);
 	}
 
 	.sort-select {
 		width: auto;
-		min-width: 140px;
+		min-width: 130px;
+		height: 32px;
 	}
 
 	.selection-bar {
@@ -703,8 +746,8 @@
 		justify-content: space-between;
 		gap: 12px;
 		background: var(--accent-soft);
-		border: 1px solid var(--accent);
-		border-radius: var(--r-sm);
+		border: 1px solid var(--accent-line);
+		border-radius: var(--r-md);
 		padding: 8px 12px;
 		margin-bottom: 12px;
 	}
@@ -718,11 +761,6 @@
 		display: flex;
 		align-items: center;
 		gap: 8px;
-	}
-
-	.media-card.selected {
-		border-color: var(--accent);
-		box-shadow: 0 0 0 2px var(--accent) inset;
 	}
 
 	.select-check {
@@ -748,17 +786,18 @@
 		z-index: 2;
 		background: var(--warn);
 		color: #fff;
-		border-radius: var(--r-sm);
+		border-radius: var(--r-xs);
 		padding: 2px 6px;
 		font-size: 8.5px;
+		letter-spacing: 0.06em;
 	}
 
 	.media-thumb {
 		position: relative;
-		aspect-ratio: 1 / 0.75;
+		aspect-ratio: 16 / 10;
 		background: var(--card-2);
 		border: 1px solid var(--border-soft);
-		border-radius: var(--r-sm);
+		border-radius: var(--r-md);
 		display: grid;
 		place-items: center;
 		overflow: hidden;
@@ -769,7 +808,11 @@
 		height: 100%;
 		object-fit: cover;
 		opacity: 0;
-		transition: opacity 0.35s ease;
+		transition: opacity 0.35s ease, transform var(--dur-3) var(--ease-out);
+	}
+
+	.media-card:hover .media-thumb img {
+		transform: scale(1.03);
 	}
 
 	:global(.media-thumb img.loaded) {
@@ -788,9 +831,9 @@
 		inset: 0;
 		display: grid;
 		place-items: center;
-		background: rgba(16, 18, 20, 0.35);
+		background: rgba(10, 14, 12, 0.35);
 		opacity: 0;
-		transition: opacity 0.15s ease;
+		transition: opacity var(--dur-2) ease;
 	}
 
 	.media-card:hover .media-play,
@@ -805,23 +848,38 @@
 		stroke: none;
 	}
 
+	.ext-chip {
+		position: absolute;
+		right: 6px;
+		bottom: 6px;
+		z-index: 2;
+		font-size: 8.5px;
+		letter-spacing: 0.05em;
+		background: rgba(10, 14, 12, 0.72);
+		color: #fff;
+		border-radius: var(--r-xs);
+		padding: 1px 5px;
+		line-height: 1.6;
+	}
+
 	.media-meta {
 		display: flex;
 		flex-direction: column;
 		gap: 2px;
 		min-width: 0;
+		padding: 0 2px 2px;
 	}
 
 	.media-title {
-		font-size: 12px;
-		font-weight: 600;
+		font-size: 12.5px;
+		font-weight: 620;
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
 	}
 
 	.media-sub {
-		font-size: 9px;
+		font-size: 9.5px;
 		color: var(--muted);
 		white-space: nowrap;
 		overflow: hidden;
@@ -852,7 +910,7 @@
 		width: 100%;
 		max-height: 62vh;
 		background: #000;
-		border-radius: var(--r-sm);
+		border-radius: var(--r-md);
 	}
 
 	.media-audio {
@@ -865,7 +923,7 @@
 		object-fit: contain;
 		display: block;
 		margin: 0 auto;
-		border-radius: var(--r-sm);
+		border-radius: var(--r-md);
 		background: var(--card-2);
 	}
 
@@ -874,6 +932,7 @@
 		align-items: center;
 		gap: 10px;
 		margin-top: 12px;
+		flex-wrap: wrap;
 	}
 
 	.speed-label {
@@ -895,6 +954,7 @@
 	.media-facts {
 		display: flex;
 		gap: 6px;
+		flex-wrap: wrap;
 	}
 
 	.media-modal-foot {
@@ -911,8 +971,9 @@
 	.media-modal-actions {
 		display: flex;
 		align-items: center;
-		gap: 8px;
+		gap: 4px;
 		flex-shrink: 0;
+		flex-wrap: wrap;
 	}
 
 	.danger-text {

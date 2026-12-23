@@ -10,6 +10,7 @@ export const i18n = $state({ locale: "en" as Locale });
 
 export function setLocale(next: Locale | string | null | undefined): void {
 	i18n.locale = next === "id" ? "id" : "en";
+	if (typeof document !== "undefined") document.documentElement.lang = i18n.locale;
 }
 
 function lookup(dict: Record<string, unknown>, path: string[]): unknown {

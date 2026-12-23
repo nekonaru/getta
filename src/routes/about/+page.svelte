@@ -224,12 +224,13 @@
 	.about-mark {
 		width: 104px;
 		height: 104px;
-		border-radius: 28px;
+		border-radius: 24px;
 		background: var(--accent);
 		display: grid;
 		place-items: center;
 		color: var(--on-accent);
 		margin-bottom: 10px;
+		box-shadow: var(--shadow-2), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 	}
 
 	.about-name {
@@ -287,7 +288,7 @@
 	}
 
 	.about-links .text-link {
-		color: var(--accent);
+		color: var(--accent-ink);
 		font-weight: 600;
 		font-size: 13.5px;
 		text-decoration: none;

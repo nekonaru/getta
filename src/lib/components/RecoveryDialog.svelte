@@ -61,14 +61,14 @@
 {#if open}
 	<div bind:this={dialogEl} class="veil" role="dialog" aria-modal="true" aria-label={t("recovery.title")} tabindex="-1" onkeydown={(e) => trapTabKeydown(dialogEl, e)}>
 		<div class="modal">
-			<h2 class="ob-title">{t("recovery.title")}</h2>
-			<p class="ob-body">{t("recovery.body")}</p>
+			<h2 class="dialog-title">{t("recovery.title")}</h2>
+			<p class="dialog-body">{t("recovery.body")}</p>
 			<div class="recovery-list">
 				{#each items as item (item.id)}
 					<p class="recovery-item mono" title={item.url}>{item.title}</p>
 				{/each}
 			</div>
-			<div class="ob-foot">
+			<div class="dialog-foot">
 				<button class="btn btn-ghost btn-sm" onclick={dismiss} disabled={busy}>{t("recovery.dismiss")}</button>
 				<button class="btn btn-accent" onclick={restore} disabled={busy}>{t("recovery.restore")}</button>
 			</div>
@@ -77,6 +77,27 @@
 {/if}
 
 <style>
+	.dialog-title {
+		font-family: var(--font-display);
+		font-weight: 800;
+		font-size: 1.4rem;
+		letter-spacing: -0.02em;
+	}
+
+	.dialog-body {
+		color: var(--muted);
+		margin: 6px 0 14px;
+		font-size: 13px;
+	}
+
+	.dialog-foot {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+		margin-top: 16px;
+	}
+
 	.recovery-list {
 		display: flex;
 		flex-direction: column;
@@ -86,6 +107,7 @@
 		border: 1px solid var(--border);
 		border-radius: var(--r-sm);
 		padding: 10px 12px;
+		background: var(--paper);
 	}
 
 	.recovery-item {
