@@ -3,6 +3,29 @@
 Semua perubahan penting Getta didokumentasikan di sini dan di `CHANGELOG.md`.
 Versi terbaru di atas.
 
+## v1.4.0
+
+Redesain antarmuka yang lengkap dengan gerakan yang lebih tenang dan rasa native.
+
+## Fitur baru
+
+- **Antarmuka field station.** Semua layar kini memakai satu sistem token fog, tinta dan mint pada tema terang dan gelap, dengan heading Fraunces dan struktur hairline.
+- **Palet perintah di sidebar.** Pencarian dan tindakan terbuka dari tombol sidebar yang terlihat dan menampilkan pintasannya.
+
+## Peningkatan
+
+- **Gerakan berurutan yang lebih tenang.** Bagian naik bergantian pada setiap layar, ikon nav aktif muncul dengan pop saat pindah, dan garis bawah di Home menggambar dirinya sendiri.
+- **Kedalaman ambient.** Cahaya aksen lembut duduk di belakang latar paper, kartu terangkat saat hover, dan bar jendela sempit menjadi kaca buram.
+- **Warna aksen pilihan terbawa ke mana-mana.** Memilih warna aksen di Pengaturan kini mewarnai permukaan lembut, ring dan progres, bukan hanya tombol.
+- **Sentuhan native.** Scrollbar lebih tipis, kontrol melewati jeda zoom ketuk ganda, dan umpan balik tekan konsisten di semua tombol.
+
+## Perbaikan bug
+
+- **Bar bawah mobile tetap tersembunyi.** Kini menampilkan keenam tujuan dalam bar enam kolom.
+- **Dialog pemulihan tidak terformat.** Sebelumnya meminjam kelas yang terikat pada onboarding dan kini punya gayanya sendiri.
+- **Ring fokus terlalu samar.** Field teks utama dan palet perintah kini menampilkan ring fokus yang solid.
+- **Chip ekstensi Pustaka salah membaca folder bertitik.** Kini hanya ekstensi akhir dari nama file yang dibaca.
+
 ## v1.3.4
 
 Pencocokan aturan yang benar dan penyiapan engine pertama kali yang lebih lancar.
