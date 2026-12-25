@@ -476,8 +476,8 @@
 								{#if kind === "video"}
 									<span class="media-play"><svg viewBox="0 0 24 24"><path d="M8 5l12 7-12 7z" /></svg></span>
 								{/if}
-								{#if entry.file_path?.includes(".")}
-									<span class="ext-chip mono">{(entry.file_path.split(".").pop() ?? "").toUpperCase()}</span>
+								{#if entry.file_path?.match(/\.[a-z0-9]{1,10}$/i)}
+									<span class="ext-chip mono">{(entry.file_path?.match(/\.([a-z0-9]{1,10})$/i)?.[1] ?? "").toUpperCase().slice(0, 6)}</span>
 								{/if}
 							</span>
 							<span class="media-meta">
