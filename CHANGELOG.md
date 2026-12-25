@@ -3,6 +3,29 @@
 All notable changes to Getta are documented here and in `CHANGELOG.id.md`.
 Newest version on top.
 
+## v1.4.0
+
+A complete interface redesign with calmer motion and a native feel.
+
+## New features
+
+- **Field station interface.** Every screen now uses one fog, ink and mint token system in light and dark, with Fraunces headings and hairline structure.
+- **Command palette in the sidebar.** Search and actions open from a visible sidebar button that shows its shortcut.
+
+## Improvements
+
+- **Staggered, calmer motion.** Sections rise in sequence on every screen, the active nav icon pops on arrival, and the home underline draws itself in.
+- **Ambient depth.** A soft accent glow sits behind the paper background, cards lift on hover, and the narrow-window bar turns to frosted glass.
+- **Chosen accent carries through.** Picking an accent colour in Settings now tints soft surfaces, rings and progress, not only buttons.
+- **Native touches.** Scrollbars are thinner, controls skip the double-tap zoom delay, and press feedback is consistent across buttons.
+
+## Bug fixes
+
+- **Mobile bottom bar stayed hidden.** It now shows all six destinations in a six-column bar.
+- **Recovery dialog was unstyled.** It borrowed classes scoped to onboarding and now has its own styles.
+- **Focus rings were too faint.** The main text fields and the command palette now show a solid focus ring.
+- **Library extension chip misread dotted folders.** It now parses only a trailing extension from the file name.
+
 ## v1.3.4
 
 Correct rule matching and a smoother first-run engine setup.
