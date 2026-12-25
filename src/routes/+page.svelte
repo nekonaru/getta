@@ -577,6 +577,15 @@
 		align-self: flex-start;
 	}
 
+	@keyframes underline-draw {
+		from {
+			transform: rotate(-0.5deg) scaleX(0);
+		}
+		to {
+			transform: rotate(-0.5deg) scaleX(1);
+		}
+	}
+
 	.headline-accent::after {
 		content: "";
 		position: absolute;
@@ -589,6 +598,7 @@
 		opacity: 0.85;
 		transform: rotate(-0.5deg);
 		transform-origin: left center;
+		animation: underline-draw 0.7s var(--ease-out) 0.3s backwards;
 	}
 
 	.sub {
