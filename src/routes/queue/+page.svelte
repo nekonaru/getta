@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from "svelte";
 	import { api, type HistoryEntry, type QueueItemInfo } from "#lib/api";
 	import { humanize } from "#lib/errors";
 	import { downloadsStore } from "#lib/stores/downloads.svelte";
@@ -19,7 +20,21 @@
 	let dragId = $state<number | null>(null);
 	let dropIndex = $state<number | null>(null);
 	const reorderAllowed = $derived(query.trim().length === 0 && !groupFilter);
-	const flipMs = $derived(settingsStore.value?.reduce_motion ? 0 : 180);
+	// FLIP runs through WAAPI, so the CSS reduced-motion blocks cannot stop
+	// it. Honor the OS preference here as well as the in-app setting.
+	let osReduceMotion = $state(false);
+	onMount(() => {
+		const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+		const update = () => {
+			osReduceMotion = media.matches;
+		};
+		update();
+		media.addEventListener("change", update);
+		return () => media.removeEventListener("change", update);
+	});
+	const flipMs = $derived(
+		settingsStore.value?.reduce_motion || osReduceMotion ? 0 : 180,
+	);
 
 	function onDragStart(event: DragEvent, id: number) {
 		dragId = id;

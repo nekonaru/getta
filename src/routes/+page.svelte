@@ -655,6 +655,8 @@
 	.getup:focus-within {
 		border-color: var(--accent-line);
 		box-shadow: 0 0 0 4px var(--accent-faint), var(--shadow-2);
+		outline: 2px solid var(--focus);
+		outline-offset: 2px;
 	}
 
 	.getup-mark {
