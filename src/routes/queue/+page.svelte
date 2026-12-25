@@ -7,6 +7,7 @@
 	import { i18n, t } from "#lib/i18n.svelte";
 	import { formatBytes, formatEta, formatRelativeTime, formatSpeed } from "#lib/format";
 	import Sparkline from "#lib/components/Sparkline.svelte";
+	import { flip } from "svelte/animate";
 
 	type Tab = "queue" | "history";
 	let tab = $state<Tab>("queue");
@@ -18,6 +19,7 @@
 	let dragId = $state<number | null>(null);
 	let dropIndex = $state<number | null>(null);
 	const reorderAllowed = $derived(query.trim().length === 0 && !groupFilter);
+	const flipMs = $derived(settingsStore.value?.reduce_motion ? 0 : 180);
 
 	function onDragStart(event: DragEvent, id: number) {
 		dragId = id;
@@ -329,9 +331,9 @@
 <div class="page">
 	<div class="page-inner">
 		<header class="page-head">
-			<div>
-				<p class="kicker">{t("queue.kicker")}</p>
+			<div class="page-head-text">
 				<h1 class="page-title">{t("queue.title")}</h1>
+				<p class="page-lead">{t("queue.kicker")}</p>
 			</div>
 			<div class="head-actions">
 				<label class="speed-label" for="speed-limit">{t("queue.speedLimit")}</label>
@@ -367,9 +369,11 @@
 		<div class="segmented tabs" role="tablist">
 			<button role="tab" aria-selected={tab === "queue"} onclick={() => switchTab("queue")}>
 				{t("queue.tabQueue")}
+				{#if downloadsStore.items.length}<span class="tab-count">{downloadsStore.items.length}</span>{/if}
 			</button>
 			<button role="tab" aria-selected={tab === "history"} onclick={() => switchTab("history")}>
 				{t("queue.tabHistory")}
+				{#if downloadsStore.history.length}<span class="tab-count">{downloadsStore.history.length}</span>{/if}
 			</button>
 		</div>
 
@@ -411,19 +415,20 @@
 		{#if tab === "queue"}
 			{#if aggregate}
 				{@const agg = aggregate}
-				<div class="aggregate-wrap">
-					<div class="aggregate mono" aria-live="polite">
-						{t("queue.aggLine", { active: agg.count, speed: formatSpeed(agg.speed), eta: agg.eta != null ? formatEta(agg.eta) : "…" })}
-					</div>
-					<div class="progress aggregate-bar" role="progressbar" aria-valuenow={Math.round(agg.percent)} aria-valuemin="0" aria-valuemax="100">
-						<div class="progress-fill progress-sheen" style="width: {agg.percent}%"></div>
+				<div class="aggregate card" aria-live="polite">
+					<span class="aggregate-pct mono">{Math.round(agg.percent)}<span class="aggregate-sign">%</span></span>
+					<div class="aggregate-body">
+						<span class="aggregate-line">{t("queue.aggLine", { active: agg.count, speed: formatSpeed(agg.speed), eta: agg.eta != null ? formatEta(agg.eta) : "…" })}</span>
+						<div class="progress aggregate-bar" role="progressbar" aria-valuenow={Math.round(agg.percent)} aria-valuemin="0" aria-valuemax="100">
+							<div class="progress-fill progress-sheen" style="width: {agg.percent}%"></div>
+						</div>
 					</div>
 				</div>
 			{/if}
 
 			{#if downloadsStore.items.length === 0}
 				<div class="empty-state">
-					<svg viewBox="0 0 256 256" width="88" height="88" aria-hidden="true"><g fill="none" stroke="var(--accent)" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"><circle cx="81" cy="85" r="45"/><path d="M128 40 V152 Q128 189 91 189 Q62 189 50 163"/></g><path fill="var(--accent)" d="M88 194 Q184 190 228 92 L238 118 Q198 226 88 222 Z"/></svg>
+					<svg viewBox="0 0 256 256" width="88" height="88" aria-hidden="true"><g fill="none" stroke="var(--accent-ink)" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"><circle cx="81" cy="85" r="45"/><path d="M128 40 V152 Q128 189 91 189 Q62 189 50 163"/></g><path fill="var(--accent)" d="M88 194 Q184 190 228 92 L238 118 Q198 226 88 222 Z"/></svg>
 					<h2 class="empty-title">{t("queue.empty")}</h2>
 					<p class="muted">{t("queue.emptyHint")}</p>
 					<a class="btn btn-accent" href="/">{t("queue.emptyCta")}</a>
@@ -443,7 +448,7 @@
 							</div>
 							<div class="manifest card">
 								{#each section.list as item, dragIndex (item.id)}
-									<div class="manifest-entry" class:is-active={item.status === "active"} class:is-drop-target={section.id === "queued" && dropIndex === dragIndex} role="listitem"
+									<div class="manifest-entry" animate:flip={{ duration: flipMs }} class:is-active={item.status === "active"} class:is-drop-target={section.id === "queued" && dropIndex === dragIndex} class:can-reorder={section.id === "queued" && reorderAllowed} role="listitem"
 										ondragover={(e) => { if (section.id === "queued" && reorderAllowed) { e.preventDefault(); dropIndex = dragIndex; } }}
 										ondragleave={() => { if (section.id === "queued") dropIndex = null; }}
 										ondrop={(e) => { if (section.id === "queued" && reorderAllowed) { e.preventDefault(); void onDrop(dragIndex); } }}
@@ -477,7 +482,7 @@
 											<div class="row-body">
 												<div class="row-top">
 													<p class="row-title" title={item.title}>{item.title}</p>
-													<span class="state state-{item.status}">{statusLabel(item)}</span>
+													<span class="state state-{item.status}"><span class="state-dot"></span>{statusLabel(item)}</span>
 												</div>
 												<div class="row-meta muted">
 													<span class="mono">{item.platform}</span>
@@ -585,21 +590,22 @@
 	.head-actions {
 		display: flex;
 		align-items: center;
-		gap: 10px;
+		gap: 6px;
 		flex-wrap: wrap;
 	}
 
 	.speed-label {
-		font-family: var(--font-mono);
-		font-size: 9.5px;
-		letter-spacing: 0.18em;
+		font-size: 10.5px;
+		font-weight: 700;
+		letter-spacing: 0.1em;
 		text-transform: uppercase;
 		color: var(--muted);
 	}
 
 	.limit-select {
 		width: auto;
-		padding: 6px 10px;
+		height: 28px;
+		padding: 0 26px 0 9px;
 		font-size: 12px;
 	}
 
@@ -607,16 +613,32 @@
 		margin-bottom: 12px;
 	}
 
+	.tab-count {
+		margin-left: 6px;
+		font-family: var(--font-mono);
+		font-size: 10px;
+		background: var(--border-soft);
+		border-radius: var(--r-pill);
+		padding: 0 5px;
+		font-variant-numeric: tabular-nums;
+	}
+
 	.queue-search-row {
 		display: flex;
 		align-items: center;
 		gap: 8px;
 		margin-bottom: 12px;
+		flex-wrap: wrap;
 	}
 
 	.queue-search {
 		flex: 1;
 		max-width: 360px;
+		height: 32px;
+	}
+
+	.queue-stats {
+		font-variant-numeric: tabular-nums;
 	}
 
 	.queue-search-count {
@@ -624,60 +646,87 @@
 	}
 
 	.aggregate {
-		font-size: 12px;
-		font-weight: 600;
-		color: var(--accent);
-		border: 1px solid var(--accent);
-		background: var(--accent-soft);
-		border-radius: var(--r-sm) var(--r-sm) 0 0;
-		padding: 8px 12px 4px;
-		margin-bottom: 0;
-		letter-spacing: 0.02em;
+		display: flex;
+		align-items: center;
+		gap: 14px;
+		padding: 12px 14px;
+		margin-bottom: 16px;
+		border-color: var(--accent-line);
+		background: linear-gradient(180deg, var(--accent-faint), transparent 80%), var(--card);
 	}
 
-	.aggregate-wrap {
-		margin-bottom: 16px;
+	.aggregate-pct {
+		font-size: 26px;
+		font-weight: 500;
+		line-height: 1;
+		letter-spacing: -0.02em;
+		color: var(--accent-ink);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.aggregate-sign {
+		font-size: 12px;
+		color: var(--muted);
+		margin-left: 1px;
+	}
+
+	.aggregate-body {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 7px;
+	}
+
+	.aggregate-line {
+		font-size: 11.5px;
+		font-weight: 600;
+		color: var(--muted);
 	}
 
 	.aggregate-bar {
 		height: 5px;
-		border-radius: 0 0 var(--r-sm) var(--r-sm);
 	}
 
 	.manifest-section + .manifest-section {
-		margin-top: 22px;
+		margin-top: 24px;
 	}
 
 	.section-head {
 		display: flex;
 		align-items: baseline;
-		gap: 10px;
-		border-bottom: 2px solid var(--border);
-		padding-bottom: 6px;
-		margin-bottom: 0;
+		gap: 8px;
+		padding: 0 4px 8px;
 	}
 
 	.section-label {
-		font-family: var(--font-mono);
 		font-size: 10.5px;
-		letter-spacing: 0.22em;
+		font-weight: 700;
+		letter-spacing: 0.12em;
 		text-transform: uppercase;
-		color: var(--text);
-	}
-
-	.section-count {
-		font-size: 11px;
 		color: var(--muted);
 	}
 
+	.section-count {
+		font-family: var(--font-mono);
+		font-size: 10.5px;
+		color: var(--faint);
+		font-variant-numeric: tabular-nums;
+	}
+
 	.manifest {
-		padding: 0;
 		overflow: hidden;
 	}
 
 	.manifest-entry {
 		padding: 12px 14px 0;
 		border-bottom: 1px solid var(--border-soft);
+		transition: background var(--dur-2) ease, box-shadow var(--dur-2) ease;
+		position: relative;
+	}
+
+	.manifest-entry.can-reorder {
+		padding-left: 36px;
 	}
 
 	.manifest-entry:last-child {
@@ -686,30 +735,34 @@
 
 	.manifest-entry.is-active {
 		background: var(--accent-faint);
-		box-shadow: inset 2px 0 0 var(--accent);
 	}
 
 	.manifest-entry.is-drop-target {
-		outline: 2px dashed var(--accent);
+		outline: 2px dashed var(--accent-ink);
 		outline-offset: -4px;
+		border-radius: var(--r-md);
 	}
 
 	.drag-handle {
 		display: grid;
 		place-items: center;
-		align-self: center;
-		width: 20px;
+		position: absolute;
+		left: 6px;
+		top: 50%;
+		transform: translateY(-50%);
+		width: 22px;
+		height: 30px;
 		color: var(--muted);
 		cursor: grab;
 		user-select: none;
 		border: none;
 		background: transparent;
-		padding: 4px 0;
+		padding: 0;
 		border-radius: var(--r-sm);
 	}
 
 	.drag-handle:hover {
-		color: var(--accent);
+		color: var(--accent-ink);
 		background: var(--card-2);
 	}
 
@@ -728,22 +781,25 @@
 
 	.row-main {
 		display: grid;
-		grid-template-columns: auto 84px minmax(0, 1fr) auto auto;
+		grid-template-columns: 84px minmax(0, 1fr) auto auto;
 		gap: 12px;
 		align-items: center;
 	}
 
 	.thumb {
+		grid-column: 1;
 		width: 84px;
-		height: 62px;
+		height: 58px;
 		background: var(--card-2);
 		border: 1px solid var(--border-soft);
+		border-radius: var(--r-md);
+		overflow: hidden;
 		display: grid;
 		place-items: center;
 		font-family: var(--font-display);
 		font-weight: 800;
+		font-size: 1.2rem;
 		color: var(--muted);
-		overflow: hidden;
 	}
 
 	.thumb img {
@@ -753,6 +809,7 @@
 	}
 
 	.row-body {
+		grid-column: 2;
 		min-width: 0;
 		display: flex;
 		flex-direction: column;
@@ -784,26 +841,40 @@
 	}
 
 	.phase-chip {
+		font-family: var(--font-mono);
 		font-size: 9px;
-		color: var(--accent);
+		color: var(--accent-ink);
 		background: var(--accent-soft);
 		border-radius: 3px;
 		padding: 1px 5px;
 		text-transform: uppercase;
-		letter-spacing: 0.06em;
+		letter-spacing: 0.05em;
 	}
 
 	.state {
-		font-family: var(--font-mono);
-		font-size: 8.5px;
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+		font-size: 9px;
 		font-weight: 700;
-		letter-spacing: 0.14em;
+		letter-spacing: 0.1em;
 		text-transform: uppercase;
 		flex: none;
 	}
 
+	.state-dot {
+		width: 6px;
+		height: 6px;
+		border-radius: 50%;
+		background: currentColor;
+	}
+
 	.state-active {
-		color: var(--accent);
+		color: var(--accent-ink);
+	}
+
+	.state-active .state-dot {
+		animation: dot-pulse 1.6s ease-in-out infinite;
 	}
 
 	.state-queued {
@@ -829,6 +900,7 @@
 	}
 
 	.row-side {
+		grid-column: 3;
 		display: flex;
 		flex-direction: column;
 		align-items: flex-end;
@@ -837,23 +909,35 @@
 	}
 
 	.percent-big {
-		font-size: 24px;
+		font-size: 22px;
 		font-weight: 500;
 		line-height: 1;
+		font-variant-numeric: tabular-nums;
 	}
 
 	.percent-sign {
-		font-size: 12px;
+		font-size: 11px;
 		color: var(--muted);
 	}
 
 	.row-actions {
+		grid-column: 4;
 		display: flex;
-		gap: 2px;
+		gap: 0;
+	}
+
+	.batch-check {
+		margin-right: 4px;
 	}
 
 	.manifest-entry .progress {
 		margin: 10px -14px 0;
+		height: 3px;
+		border-radius: 0;
+	}
+
+	.manifest-entry.can-reorder .progress {
+		margin-left: -36px;
 	}
 
 	@media (max-width: 760px) {
@@ -862,6 +946,7 @@
 			grid-template-areas:
 				"thumb body"
 				"side actions";
+			row-gap: 8px;
 		}
 
 		.drag-handle {
@@ -883,6 +968,7 @@
 			align-items: flex-start;
 			flex-direction: row;
 			gap: 12px;
+			min-width: 0;
 		}
 
 		.row-actions {
@@ -891,4 +977,3 @@
 		}
 	}
 </style>
-

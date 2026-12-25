@@ -32,6 +32,7 @@
 
 	const links = $derived(parseLinks(url));
 	const singleLink = $derived(links.length === 1 ? links[0] : null);
+	const modKey = typeof navigator !== "undefined" && /Mac/i.test(navigator.userAgent) ? "⌘" : "Ctrl";
 	const searchQuery = $derived(
 		url
 			.trim()
@@ -293,71 +294,71 @@
 <div class="page">
 	<div class="page-inner home-inner">
 		<div class="home-left">
-			<p class="kicker">{t("home.kicker")}</p>
-			<h1 class="headline">
-				<span class="headline-line">{t("home.headline1")}</span>
-				<span class="headline-line headline-accent">{t("home.headline2")}</span>
-			</h1>
-			<p class="sub">{t("home.sub")}</p>
+			<header class="home-hero">
+				<h1 class="headline">
+					<span class="headline-line">{t("home.headline1")}</span>
+					<span class="headline-line headline-accent">{t("home.headline2")}</span>
+				</h1>
+				<p class="sub">{t("home.sub")}</p>
+			</header>
 
 			{#if engine && !engine.ytdlp.found}
 				<div class="engine-banner" role="alert">
-					<span>{t("home.engineMissing")}</span>
+					<span class="engine-banner-text">
+						<span class="engine-dot" aria-hidden="true"></span>
+						{t("home.engineMissing")}
+					</span>
 					<button class="btn btn-accent btn-sm" onclick={installEngine} disabled={engineInstalling}>
 						{engineInstalling ? t("common.installing") : t("home.engineMissingCta")}
 					</button>
 				</div>
 			{/if}
 
-			<div class="getup card">
-				<LogoMark size={30} />
-				<input
-					class="getup-input"
-					type="text"
-					bind:value={url}
-					oninput={onInput}
-					placeholder={t("home.placeholder")}
-					aria-label={t("home.placeholder")}
-					spellcheck="false"
-					autocapitalize="none"
-					autocorrect="off"
-				/>
-				{#if busy === "analyzing"}
-					<div class="spinner" role="status" aria-label={t("home.analyzing")}></div>
-				{/if}
-				<button class="btn btn-accent fetch-btn" onclick={() => startDownload()} disabled={busy === "analyzing" || busy === "starting" || !downloadTarget}>
-					{busy === "starting" ? t("home.fetching") : t("home.button")}
-				</button>
-			</div>
-
-			<div class="schedule-row">
-				<label class="schedule-toggle">
-					<input type="checkbox" bind:checked={scheduleEnabled} />
-					<span>{t("home.scheduleLabel")}</span>
-				</label>
-				{#if scheduleEnabled}
-					<input class="input schedule-input" type="datetime-local" bind:value={scheduleAt} aria-label={t("home.scheduleLabel")} />
-					<span class="muted hint">{t("home.scheduleHint")}</span>
-				{/if}
-				<button class="btn btn-sm btn-ghost" onclick={importLinks}>{t("home.importLinks")}</button>
-				<button class="btn btn-sm btn-ghost" onclick={importLinkFile}>{t("home.importFile")}</button>
-			</div>
-
-			{#if presets.length > 0}
-				<div class="preset-row">
-					<span class="field-label">{t("home.preset")}</span>
-					<select class="input" value={presetId} onchange={(e) => applyPreset((e.currentTarget as HTMLSelectElement).value)} aria-label={t("home.preset")}>
-						<option value="">{t("home.presetNone")}</option>
-						{#each presets as preset (preset.id)}
-							<option value={preset.id}>{preset.name}</option>
-						{/each}
-					</select>
+			<section class="dispatch">
+				<div class="getup">
+					<span class="getup-mark"><LogoMark size={20} /></span>
+					<input
+						class="getup-input"
+						type="text"
+						bind:value={url}
+						oninput={onInput}
+						placeholder={t("home.placeholder")}
+						aria-label={t("home.placeholder")}
+						spellcheck="false"
+						autocapitalize="none"
+						autocorrect="off"
+					/>
+					{#if busy === "analyzing"}
+						<div class="spinner" role="status" aria-label={t("home.analyzing")}></div>
+					{/if}
+					<button class="btn btn-accent fetch-btn" onclick={() => startDownload()} disabled={busy === "analyzing" || busy === "starting" || !downloadTarget}>
+						{busy === "starting" ? t("home.fetching") : t("home.button")}
+					</button>
 				</div>
-			{/if}
 
-			<button class="btn btn-sm btn-ghost advanced-toggle" onclick={() => (advancedOpen = !advancedOpen)} aria-expanded={advancedOpen}>
-				{advancedOpen ? t("home.advancedHide") : t("home.advancedShow")}
-			</button>
+				<div class="dispatch-bar">
+					<label class="check-toggle">
+						<input type="checkbox" bind:checked={scheduleEnabled} />
+						<span>{t("home.scheduleLabel")}</span>
+					</label>
+					{#if scheduleEnabled}
+						<input class="input schedule-input" type="datetime-local" bind:value={scheduleAt} aria-label={t("home.scheduleLabel")} />
+					{/if}
+					{#if presets.length > 0}
+						<select class="input preset-select" value={presetId} onchange={(e) => applyPreset((e.currentTarget as HTMLSelectElement).value)} aria-label={t("home.preset")}>
+							<option value="">{t("home.presetNone")}</option>
+							{#each presets as preset (preset.id)}
+								<option value={preset.id}>{preset.name}</option>
+							{/each}
+						</select>
+					{/if}
+					<span class="dispatch-spacer"></span>
+					<button class="btn btn-sm btn-ghost" onclick={importLinks}>{t("home.importLinks")}</button>
+					<button class="btn btn-sm btn-ghost" onclick={importLinkFile}>{t("home.importFile")}</button>
+					<button class="btn btn-sm btn-ghost" class:active={advancedOpen} onclick={() => (advancedOpen = !advancedOpen)} aria-expanded={advancedOpen}>
+						{advancedOpen ? t("home.advancedHide") : t("home.advancedShow")}
+					</button>
+				</div>
 			{#if advancedOpen}
 				<div class="advanced-panel card">
 					<label class="adv-field">
@@ -388,10 +389,11 @@
 				</div>
 			{/if}
 
-			<p class="hint hotkey-hint">
-				<kbd class="kbd">Ctrl</kbd>+<kbd class="kbd">Shift</kbd>+<kbd class="kbd">D</kbd>
-				{t("home.hotkeyHint")}
-			</p>
+				<p class="hotkey-hint">
+					<kbd class="kbd">{modKey}</kbd>+<kbd class="kbd">Shift</kbd>+<kbd class="kbd">D</kbd>
+					{t("home.hotkeyHint")}
+				</p>
+			</section>
 
 			{#if busy === "error"}
 				<div class="card panel error-panel" role="alert">
@@ -505,10 +507,21 @@
 					<ul class="cargo-list">
 						{#each recentItems as item (item.id)}
 							<li class="cargo-item">
-								<span class="cargo-index mono">{item.status === "active" ? "→" : item.status === "done" ? "✓" : "·"}</span>
+								<span class="cargo-index" class:live={item.status === "active"} aria-hidden="true">
+									{#if item.status === "active"}
+										<span class="cargo-pulse"></span>
+									{:else if item.status === "done"}
+										<svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7" /></svg>
+									{:else}
+										<span class="cargo-dot"></span>
+									{/if}
+								</span>
 								<span class="cargo-body">
 									<span class="cargo-title-text">{item.title}</span>
-									<span class="cargo-status mono">{item.status === "active" ? t("queue.statusActive") : item.status === "done" ? t("queue.statusDone") : statusText(item.status)}</span>
+									<span class="cargo-status">{item.status === "active" ? t("queue.statusActive") : item.status === "done" ? t("queue.statusDone") : statusText(item.status)}</span>
+									{#if item.status === "active"}
+										<span class="cargo-track" aria-hidden="true"><span class="cargo-track-fill" style="width: {Math.min(100, Math.max(0, item.percent))}%"></span></span>
+									{/if}
 								</span>
 								{#if item.status === "active"}
 									<span class="cargo-pct mono">{Math.floor(item.percent)}%</span>
@@ -527,73 +540,28 @@
 </div>
 
 <style>
-	.preset-row,
-	.advanced-panel {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 10px;
-		margin-top: 12px;
-	}
-
-	.advanced-panel {
-		padding: 14px;
-	}
-
-	.adv-field,
-	.adv-check {
-		display: inline-flex;
-		flex-direction: column;
-		gap: 4px;
-		min-width: 130px;
-	}
-
-	.adv-check {
-		flex-direction: row;
-		align-items: center;
-	}
-
-	.advanced-toggle {
-		margin-top: 10px;
-	}
-
-	.schedule-row {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 10px;
-		margin-top: 12px;
-	}
-
-	.schedule-toggle {
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-		cursor: pointer;
-	}
-
-	.schedule-input {
-		max-width: 230px;
-	}
-
 	.home-inner {
 		display: grid;
-		grid-template-columns: 1.25fr 0.75fr;
-		gap: 28px;
+		grid-template-columns: minmax(0, 1.28fr) minmax(300px, 0.72fr);
+		gap: 32px;
 		align-items: start;
-		padding-top: clamp(8px, 5vh, 40px);
+		padding-top: clamp(8px, 4vh, 32px);
 	}
 
-	.kicker {
-		margin-bottom: 18px;
+	.home-left {
+		min-width: 0;
+	}
+
+	.home-hero {
+		margin-bottom: 22px;
 	}
 
 	.headline {
 		font-family: var(--font-display);
 		font-weight: 800;
-		letter-spacing: -0.03em;
-		font-size: clamp(3rem, 8.2vw, 4.6rem);
-		line-height: 0.98;
+		letter-spacing: -0.035em;
+		font-size: clamp(2.6rem, 6.4vw, 4rem);
+		line-height: 0.95;
 		display: flex;
 		flex-direction: column;
 	}
@@ -602,20 +570,43 @@
 		display: block;
 	}
 
-	.home-left {
-		min-width: 0;
-	}
-
 	.headline-accent {
 		font-style: italic;
-		color: var(--accent);
+		color: var(--accent-ink);
+		position: relative;
+		align-self: flex-start;
+	}
+
+	@keyframes underline-draw {
+		from {
+			transform: rotate(-0.5deg) scaleX(0);
+		}
+		to {
+			transform: rotate(-0.5deg) scaleX(1);
+		}
+	}
+
+	.headline-accent::after {
+		content: "";
+		position: absolute;
+		left: 0.04em;
+		right: 0.5em;
+		bottom: -0.06em;
+		height: 0.1em;
+		border-radius: var(--r-pill);
+		background: linear-gradient(90deg, var(--accent), var(--accent-strong));
+		opacity: 0.85;
+		transform: rotate(-0.5deg);
+		transform-origin: left center;
+		animation: underline-draw 0.7s var(--ease-out) 0.3s backwards;
 	}
 
 	.sub {
 		color: var(--muted);
-		max-width: 52ch;
-		margin: 18px 0 22px;
+		max-width: 54ch;
+		margin: 16px 0 0;
 		font-size: 14.5px;
+		line-height: 1.55;
 	}
 
 	.engine-banner {
@@ -625,25 +616,56 @@
 		background: var(--warn-soft);
 		border: 1px solid var(--warn);
 		color: var(--warn);
-		border-radius: var(--r-sm);
-		padding: 10px 14px;
+		border-radius: var(--r-md);
+		padding: 8px 10px 8px 14px;
 		font-size: 12.5px;
 		font-weight: 600;
 		margin-bottom: 12px;
 		justify-content: space-between;
 	}
 
+	.engine-banner-text {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+	}
+
+	.engine-banner .engine-dot {
+		background: var(--warn);
+	}
+
+	.dispatch {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+	}
+
 	.getup {
 		display: flex;
 		align-items: center;
-		gap: 12px;
-		padding: 6px 8px 6px 18px;
-		border-radius: var(--r-sm);
+		gap: 10px;
+		padding: 7px 7px 7px 11px;
+		background: var(--card);
+		border: 1px solid var(--border-strong);
+		border-radius: var(--r-lg);
+		box-shadow: var(--shadow-2);
+		transition: border-color var(--dur-2) ease, box-shadow var(--dur-2) ease;
 	}
 
-	.getup :global(svg) {
-		color: var(--accent);
+	.getup:focus-within {
+		border-color: var(--accent-line);
+		box-shadow: 0 0 0 4px var(--accent-faint), var(--shadow-2);
+	}
+
+	.getup-mark {
+		width: 32px;
+		height: 32px;
 		flex: none;
+		border-radius: 9px;
+		background: var(--accent-faint);
+		color: var(--accent-ink);
+		display: grid;
+		place-items: center;
 	}
 
 	.getup-input {
@@ -652,42 +674,117 @@
 		background: transparent;
 		outline: none;
 		color: var(--text);
-		font-size: 16.5px;
-		padding: 14px 0;
+		font-size: 16px;
+		padding: 10px 0;
 		min-width: 0;
 		font-family: var(--font-body);
 	}
 
 	.getup-input::placeholder {
-		color: var(--muted);
-	}
-
-	.getup:focus-within {
-		outline: 2px solid var(--focus);
-		outline-offset: 2px;
+		color: var(--faint);
 	}
 
 	.fetch-btn {
+		height: 40px;
+		padding: 0 22px;
+		border-radius: 10px;
+		font-size: 13.5px;
 		flex: none;
-		padding: 12px 22px;
-		font-size: 13px;
+	}
+
+	.dispatch-bar {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		flex-wrap: wrap;
+		color: var(--muted);
+	}
+
+	.check-toggle {
+		display: inline-flex;
+		align-items: center;
+		gap: 7px;
+		font-size: 12px;
+		font-weight: 600;
+		color: var(--muted);
+		padding: 5px 9px 5px 5px;
+		border-radius: var(--r-pill);
+		cursor: pointer;
+		transition: background var(--dur-1) ease, color var(--dur-1) ease;
+	}
+
+	.check-toggle:hover {
+		color: var(--text);
+		background: var(--card-2);
+	}
+
+	.dispatch-spacer {
+		flex: 1;
+		min-width: 8px;
+	}
+
+	.schedule-input {
+		height: 30px;
+		font-size: 12px;
+	}
+
+	.preset-select {
+		height: 30px;
+		font-size: 12px;
+		max-width: 180px;
 	}
 
 	.hotkey-hint {
-		margin-top: 10px;
+		margin: 2px 0 0;
+		font-size: 11.5px;
+		color: var(--muted);
+		display: flex;
+		align-items: center;
+		gap: 3px;
+		flex-wrap: wrap;
+	}
+
+	.advanced-panel {
+		padding: 14px;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 12px;
+		margin-top: 2px;
+		align-items: flex-start;
+	}
+
+	.adv-field,
+	.adv-check {
+		display: inline-flex;
+		flex-direction: column;
+		gap: 4px;
+		min-width: 140px;
+		flex: 1;
+		font-size: 12px;
+		font-weight: 600;
+		color: var(--muted);
+	}
+
+	.adv-check {
+		flex-direction: row;
+		align-items: center;
+		min-height: 34px;
+		color: var(--text);
 	}
 
 	.panel {
-		padding: 16px 18px;
+		padding: 16px;
 		margin-top: 14px;
 		display: flex;
 		flex-direction: column;
 		gap: 12px;
+		animation: pop-in var(--dur-3) var(--ease-out) both;
 	}
 
 	.panel-title {
 		font-weight: 650;
 		margin: 0;
+		font-size: 14px;
 	}
 
 	.error-panel {
@@ -701,10 +798,10 @@
 	}
 
 	.preview-thumb {
-		width: 148px;
-		height: 92px;
+		width: 150px;
+		height: 94px;
 		object-fit: cover;
-		border-radius: var(--r-sm);
+		border-radius: var(--r-md);
 		background: var(--card-2);
 		flex: none;
 		border: 1px solid var(--border-soft);
@@ -715,8 +812,9 @@
 	}
 
 	.preview-title {
-		margin: 0 0 4px;
+		margin: 0 0 5px;
 		font-weight: 650;
+		font-size: 14.5px;
 		display: -webkit-box;
 		-webkit-line-clamp: 2;
 		line-clamp: 2;
@@ -725,15 +823,16 @@
 	}
 
 	.preview-sub {
-		font-size: 11.5px;
+		font-size: 12px;
 		display: flex;
-		gap: 4px;
+		gap: 6px;
 		flex-wrap: wrap;
+		align-items: center;
 	}
 
 	.quality-row {
 		display: flex;
-		gap: 8px;
+		gap: 6px;
 		flex-wrap: wrap;
 	}
 
@@ -753,29 +852,31 @@
 
 	.playlist-actions {
 		display: flex;
-		gap: 6px;
+		gap: 4px;
 	}
 
 	.playlist-list {
 		list-style: none;
 		margin: 0;
-		padding: 0;
+		padding: 4px;
 		display: flex;
 		flex-direction: column;
-		max-height: 220px;
+		max-height: 240px;
 		overflow-y: auto;
 		border: 1px solid var(--border);
-		border-radius: var(--r-sm);
+		border-radius: var(--r-md);
+		background: var(--paper);
 	}
 
 	.playlist-entry {
 		display: grid;
-		grid-template-columns: 18px 34px 1fr;
+		grid-template-columns: 18px 36px 1fr;
 		gap: 10px;
 		align-items: center;
-		padding: 8px 12px;
-		font-size: 12px;
+		padding: 7px 10px;
+		font-size: 12.5px;
 		cursor: pointer;
+		border-radius: var(--r-sm);
 	}
 
 	.playlist-entry:hover {
@@ -784,6 +885,8 @@
 
 	.playlist-index {
 		color: var(--muted);
+		font-size: 11px;
+		text-align: right;
 	}
 
 	.playlist-entry-title {
@@ -811,74 +914,111 @@
 	.home-right {
 		display: flex;
 		flex-direction: column;
-		gap: 14px;
+		gap: 12px;
+		position: sticky;
+		top: 0;
 	}
 
 	.cargo {
-		padding: 16px 18px;
+		padding: 16px;
 	}
 
 	.cargo-head {
 		display: flex;
 		align-items: baseline;
 		justify-content: space-between;
-		margin-bottom: 12px;
-		border-bottom: 2px solid var(--border);
-		padding-bottom: 10px;
+		gap: 10px;
+		margin-bottom: 8px;
 	}
 
 	.cargo-title {
-		font-family: var(--font-mono);
-		font-size: 10.5px;
-		letter-spacing: 0.2em;
-		text-transform: uppercase;
-		color: var(--text);
-		font-weight: 500;
+		font-family: var(--font-display);
+		font-size: 18px;
+		font-weight: 800;
+		letter-spacing: -0.01em;
 	}
 
 	.cargo-link {
-		font-family: var(--font-mono);
-		font-size: 10.5px;
-		letter-spacing: 0.06em;
-		text-transform: uppercase;
-		color: var(--accent);
+		font-size: 11.5px;
+		font-weight: 650;
+		color: var(--accent-ink);
 		text-decoration: none;
+	}
+
+	.cargo-link:hover {
+		text-decoration: underline;
 	}
 
 	.cargo-list {
 		list-style: none;
 		margin: 0;
 		padding: 0;
-		display: flex;
-		flex-direction: column;
 	}
 
 	.cargo-item {
 		display: grid;
-		grid-template-columns: 22px 1fr auto;
+		grid-template-columns: 20px 1fr auto;
 		gap: 10px;
 		align-items: center;
-		padding: 9px 0;
+		padding: 10px 0;
 		border-bottom: 1px solid var(--border-soft);
 	}
 
 	.cargo-item:last-child {
 		border-bottom: none;
+		padding-bottom: 2px;
 	}
 
 	.cargo-index {
-		color: var(--accent);
-		font-size: 13px;
+		width: 20px;
+		height: 20px;
+		display: grid;
+		place-items: center;
+		border-radius: 50%;
+		border: 1px solid var(--border);
+		color: var(--muted);
+	}
+
+	.cargo-index.live {
+		border-color: var(--accent-line);
+		background: var(--accent-faint);
+	}
+
+	.cargo-index svg {
+		width: 11px;
+		height: 11px;
+		stroke: var(--good);
+		fill: none;
+		stroke-width: 2.4;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	.cargo-dot {
+		width: 5px;
+		height: 5px;
+		border-radius: 50%;
+		background: var(--border-strong);
+	}
+
+	.cargo-pulse {
+		width: 7px;
+		height: 7px;
+		border-radius: 50%;
+		background: var(--accent);
+		box-shadow: 0 0 0 3px var(--accent-soft);
+		animation: dot-pulse 1.6s ease-in-out infinite;
 	}
 
 	.cargo-body {
 		min-width: 0;
 		display: flex;
 		flex-direction: column;
+		gap: 2px;
 	}
 
 	.cargo-title-text {
-		font-size: 12px;
+		font-size: 12.5px;
 		font-weight: 600;
 		white-space: nowrap;
 		overflow: hidden;
@@ -886,38 +1026,88 @@
 	}
 
 	.cargo-status {
-		font-size: 9px;
-		letter-spacing: 0.14em;
+		font-size: 9.5px;
+		font-weight: 700;
+		letter-spacing: 0.08em;
 		text-transform: uppercase;
 		color: var(--muted);
-		margin-top: 2px;
+	}
+
+	.cargo-track {
+		height: 3px;
+		border-radius: var(--r-pill);
+		background: var(--border-soft);
+		overflow: hidden;
+		margin-top: 4px;
+	}
+
+	.cargo-track-fill {
+		display: block;
+		height: 100%;
+		background: var(--accent);
+		border-radius: inherit;
+		transition: width 0.4s var(--ease-out);
 	}
 
 	.cargo-pct {
-		font-size: 12px;
-		color: var(--accent);
+		font-size: 11.5px;
+		font-weight: 600;
+		color: var(--accent-ink);
 	}
 
 	.cargo-empty {
 		font-size: 12px;
-		margin: 8px 0 0;
+		margin: 6px 0 0;
 	}
 
 	.stats-line {
-		font-size: 10px;
-		letter-spacing: 0.08em;
+		font-size: 10.5px;
+		letter-spacing: 0.06em;
 		text-transform: uppercase;
 		color: var(--muted);
-		padding: 0 2px;
+		padding: 10px 2px 0;
+		border-top: 1px dashed var(--border);
+		margin: 2px 0 0;
 	}
 
 	@media (max-width: 960px) {
 		.home-inner {
 			grid-template-columns: 1fr;
+			gap: 24px;
+		}
+
+		.home-right {
+			position: static;
 		}
 
 		.headline {
-			font-size: clamp(2.6rem, 13vw, 4rem);
+			font-size: clamp(2.4rem, 12vw, 3.4rem);
+		}
+	}
+
+	@media (max-width: 560px) {
+		.getup {
+			flex-wrap: wrap;
+			padding: 8px;
+		}
+
+		.getup-input {
+			min-width: 160px;
+		}
+
+		.fetch-btn {
+			width: 100%;
+		}
+
+		.preview {
+			flex-direction: column;
+			align-items: flex-start;
+		}
+
+		.preview-thumb {
+			width: 100%;
+			height: auto;
+			aspect-ratio: 16 / 9;
 		}
 	}
 </style>

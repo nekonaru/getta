@@ -26,6 +26,7 @@ const nonI18nDotted = new Set([
 	"cookies.txt",
 	"getta.stats",
 	"getta.theme",
+	"getta.accent",
 	"i18n.locale",
 	"youtube.com",
 ]);

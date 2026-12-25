@@ -7,6 +7,7 @@
 	import { t } from "#lib/i18n.svelte";
 	import { modalStore } from "#lib/stores/modal.svelte";
 	import { trapTabKeydown } from "#lib/focus-trap";
+	import LogoMark from "#lib/components/LogoMark.svelte";
 
 	const settings = $derived(settingsStore.value);
 	const show = $derived(settings != null && !settings.onboarding_completed);
@@ -114,10 +115,16 @@
 {#if show}
 	<div bind:this={dialogEl} class="veil" role="dialog" aria-modal="true" aria-label={t("onboarding.dialogLabel")} tabindex="-1" onkeydown={(e) => trapTabKeydown(dialogEl, e)}>
 		<div class="modal onboarding">
-			<div class="dots" aria-hidden="true">
-				{#each [1, 2, 3] as dot (dot)}
-					<span class="dot" class:active={step === dot} class:done={step > dot}></span>
-				{/each}
+			<div class="ob-top">
+				<span class="ob-brand">
+					<span class="ob-brand-tile"><LogoMark size={15} /></span>
+					getta
+				</span>
+				<div class="dots" aria-hidden="true">
+					{#each [1, 2, 3] as dot (dot)}
+						<span class="dot" class:active={step === dot} class:done={step > dot}></span>
+					{/each}
+				</div>
 			</div>
 
 			{#if step === 1}
@@ -206,6 +213,33 @@
 	.dots {
 		display: flex;
 		gap: 6px;
+	}
+
+	.ob-top {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+	}
+
+	.ob-brand {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		font-family: var(--font-display);
+		font-weight: 800;
+		font-size: 17px;
+		letter-spacing: -0.02em;
+	}
+
+	.ob-brand-tile {
+		width: 24px;
+		height: 24px;
+		border-radius: 7px;
+		background: var(--accent);
+		color: var(--on-accent);
+		display: grid;
+		place-items: center;
 	}
 
 	.dot {

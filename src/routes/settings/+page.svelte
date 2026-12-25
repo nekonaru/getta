@@ -452,7 +452,11 @@
 
 <div class="page">
 	<div class="page-inner">
-		<h1 class="page-title">{t("settings.title")}</h1>
+		<header class="page-head">
+			<div class="page-head-text">
+				<h1 class="page-title">{t("settings.title")}</h1>
+			</div>
+		</header>
 		<div class="layout">
 			<nav class="cats" aria-label={t("settings.sections")}>
 				{#each categories as c (c.id)}
@@ -737,8 +741,8 @@
 							<label class="field-label">{t("settings.retryMultiplier")}<input class="input" type="number" min="1" max="10" step="0.1" value={settings.retry_multiplier} onchange={(e) => patch({ retry_multiplier: Number(e.currentTarget.value) })} /></label>
 						</div>
 						<div class="row">
-							<button disabled={patching} class="switch" role="switch" aria-checked={settings.quiet_hours_enabled} aria-label={t("settings.quietHours")} onclick={() => patch({ quiet_hours_enabled: !settings.quiet_hours_enabled })}></button>
 							<span>{t("settings.quietHours")}</span>
+							<button disabled={patching} class="switch" role="switch" aria-checked={settings.quiet_hours_enabled} aria-label={t("settings.quietHours")} onclick={() => patch({ quiet_hours_enabled: !settings.quiet_hours_enabled })}></button>
 						</div>
 						<div class="row">
 							<input class="input" type="number" min="0" max="23" value={settings.quiet_start_hour} aria-label={t("settings.quietStart")} onchange={(e) => patch({ quiet_start_hour: Number(e.currentTarget.value) })} />
@@ -769,8 +773,8 @@
 					<section class="card group">
 						<h2 class="section-title">{t("settings.localApi")}</h2>
 						<div class="row">
-							<button disabled={patching} class="switch" role="switch" aria-checked={settings.api_enabled} aria-label={t("settings.localApi")} onclick={() => patch({ api_enabled: !settings.api_enabled })}></button>
 							<span>{t("settings.localApi")}</span>
+							<button disabled={patching} class="switch" role="switch" aria-checked={settings.api_enabled} aria-label={t("settings.localApi")} onclick={() => patch({ api_enabled: !settings.api_enabled })}></button>
 						</div>
 						<p class="muted">{t("settings.apiHint")}</p>
 						{#if settings.api_token}
@@ -802,8 +806,8 @@
 							<input class="input" value={settings.webhook_events} aria-label={t("settings.webhookEvents")} onchange={(e) => patch({ webhook_events: e.currentTarget.value })} />
 						</div>
 						<div class="row">
-							<button disabled={patching} class="switch" role="switch" aria-checked={settings.clipboard_monitor} aria-label={t("settings.clipboardMonitor")} onclick={() => patch({ clipboard_monitor: !settings.clipboard_monitor })}></button>
 							<span>{t("settings.clipboardMonitor")}</span>
+							<button disabled={patching} class="switch" role="switch" aria-checked={settings.clipboard_monitor} aria-label={t("settings.clipboardMonitor")} onclick={() => patch({ clipboard_monitor: !settings.clipboard_monitor })}></button>
 						</div>
 					</section>
 				{:else if category === "data"}
@@ -872,18 +876,315 @@
 </div>
 
 <style>
-	.preset-row,
-	.audit-list {
+	.layout {
+		display: grid;
+		grid-template-columns: 190px 1fr;
+		gap: 22px;
+		align-items: start;
+	}
+
+	.cats {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		padding: 4px;
+		position: sticky;
+		top: 0;
+		background: var(--card);
+		border: 1px solid var(--border);
+		border-radius: var(--r-lg);
+	}
+
+	.cat-item {
+		text-align: left;
+		border: none;
+		background: transparent;
+		padding: 8px 10px;
+		border-radius: var(--r-md);
+		font-size: 13px;
+		font-weight: 600;
+		color: var(--muted);
+		cursor: pointer;
+		transition: background var(--dur-1) ease, color var(--dur-1) ease;
+	}
+
+	.cat-item:hover {
+		background: var(--card-2);
+		color: var(--text);
+	}
+
+	.cat-item.active {
+		background: var(--text);
+		color: var(--paper);
+	}
+
+	.panel-col {
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
+	}
+
+	.group {
+		padding: 18px;
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+	}
+
+	.group .section-title {
+		margin-bottom: 8px;
+	}
+
+	.row {
+		display: flex;
+		align-items: center;
+		gap: 14px;
+		justify-content: space-between;
+		padding: 9px 0;
+		border-bottom: 1px solid var(--border-soft);
+	}
+
+	.row:last-child {
+		border-bottom: none;
+	}
+
+	.row-text {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.row-text .input {
+		width: 100%;
+	}
+
+	.row-switch {
+		justify-content: space-between;
+	}
+
+	.switch-label {
+		font-size: 13.5px;
+		font-weight: 550;
+	}
+
+	.rules-block {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		border-top: 1px solid var(--border);
+		padding-top: 14px;
+		margin-top: 12px;
+	}
+
+	.rules-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+	}
+
+	.rule-row {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+	}
+
+	.rule-pattern {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.rule-dir,
+	.rule-quality,
+	.rule-mode {
+		flex: 1.2;
+		min-width: 0;
+	}
+
+	.grid-2 {
+		display: grid;
+		grid-template-columns: repeat(2, 1fr);
+		gap: 12px;
+	}
+
+	.dep-row {
+		padding: 10px 12px;
+		background: var(--card-2);
+		border-radius: var(--r-md);
+		border-bottom: none;
+		margin: 2px 0;
+	}
+
+	.dep-name {
+		font-weight: 650;
+		display: block;
+	}
+
+	.dep-status {
+		font-size: 12px;
+	}
+
+	.cookie-file-row {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin: 6px 0;
+	}
+
+	.cookie-file-value {
+		flex: 1;
+		min-width: 0;
+		font-family: var(--font-mono);
+		font-size: 10.5px;
+		border: 1px solid var(--border);
+		padding: 7px 9px;
+		border-radius: var(--r-sm);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		color: var(--muted);
+	}
+
+	.bucket-block {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		border-top: 1px solid var(--border);
+		padding-top: 14px;
+		margin-top: 10px;
+	}
+
+	.bucket-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+	}
+
+	.bucket-row {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		justify-content: space-between;
+		border: 1px solid var(--border);
+		border-radius: var(--r-md);
+		padding: 8px 10px;
+		transition: border-color var(--dur-1) ease;
+	}
+
+	.bucket-row.active {
+		border-color: var(--accent-line);
+		background: var(--accent-faint);
+	}
+
+	.bucket-row-text {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 0;
+		flex: 1;
+	}
+
+	.bucket-name {
+		font-size: 12px;
+		font-weight: 650;
+	}
+
+	.bucket-active-chip {
+		font-size: 9px;
+		color: var(--accent-ink);
+	}
+
+	.bucket-file {
+		font-size: 9.5px;
+		color: var(--muted);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.bucket-actions {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		flex: none;
+	}
+
+	.trash-block {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		border: 1px dashed var(--border);
+		border-radius: var(--r-md);
+		padding: 10px;
+		margin-top: 6px;
+	}
+
+	.trash-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+	}
+
+	.trash-row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+	}
+
+	.trash-name {
+		font-size: 11px;
+		color: var(--muted);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.trash-actions {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		flex: none;
+	}
+
+	.preset-row {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 8px;
-		margin-top: 8px;
+		gap: 6px;
+		margin-top: 4px;
+	}
+
+	.preset-row .input {
+		flex: 1;
+		min-width: 130px;
+	}
+
+	.api-token {
+		word-break: break-all;
+		background: var(--card-2);
+		border-radius: var(--r-sm);
+		padding: 8px 10px;
+		color: var(--muted);
 	}
 
 	.audit-list {
+		display: flex;
 		flex-direction: column;
+		gap: 6px;
 		max-height: 260px;
 		overflow: auto;
+		margin: 8px 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.audit-list li {
+		font-size: 11px;
+		color: var(--muted);
+		border-bottom: 1px dashed var(--border-soft);
+		padding-bottom: 4px;
 	}
 
 	.history-list {
@@ -934,260 +1235,6 @@
 	.history-time {
 		flex: none;
 		color: var(--muted);
-		font-size: 12px;
-	}
-
-	.page-title {
-		font-family: var(--font-display);
-		font-size: 1.9rem;
-		font-weight: 700;
-		margin-bottom: 16px;
-	}
-
-	.panel-col {
-		min-width: 0;
-	}
-
-	.layout {
-		display: grid;
-		grid-template-columns: 200px 1fr;
-		gap: 18px;
-		align-items: start;
-	}
-
-	.cats {
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
-		position: sticky;
-		top: 16px;
-	}
-
-	.cat-item {
-		text-align: left;
-		border: none;
-		background: transparent;
-		padding: 10px 12px;
-		border-radius: var(--r-md);
-		font-size: 14px;
-		font-weight: 600;
-		color: var(--muted);
-		cursor: pointer;
-	}
-
-	.cat-item:hover {
-		background: var(--card-2);
-		color: var(--text);
-	}
-
-	.cat-item.active {
-		background: var(--accent-soft);
-		color: var(--accent);
-	}
-
-	.group {
-		padding: 20px;
-		display: flex;
-		flex-direction: column;
-		gap: 12px;
-	}
-
-	.row {
-		display: flex;
-		align-items: center;
-		gap: 14px;
-		justify-content: space-between;
-	}
-
-	.row-text {
-		flex: 1;
-		min-width: 0;
-	}
-
-	.row-switch {
-		justify-content: space-between;
-	}
-
-	.switch-label {
-		font-size: 14px;
-		font-weight: 550;
-	}
-
-	.rules-block {
-		display: flex;
-		flex-direction: column;
-		gap: 8px;
-		border-top: 1px solid var(--border);
-		padding-top: 14px;
-		margin-top: 14px;
-	}
-
-	.rules-head {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 10px;
-	}
-
-	.rule-row {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-	}
-
-	.rule-pattern {
-		flex: 1;
-		min-width: 0;
-	}
-
-	.rule-dir,
-	.rule-quality,
-	.rule-mode {
-		flex: 1.2;
-		min-width: 0;
-	}
-
-	.grid-2 {
-		display: grid;
-		grid-template-columns: repeat(2, 1fr);
-		gap: 12px;
-	}
-
-	.dep-row {
-		padding: 10px 12px;
-		background: var(--card-2);
-		border-radius: var(--r-md);
-	}
-
-	.cookie-file-row {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		margin: 6px 0;
-	}
-
-	.cookie-file-value {
-		flex: 1;
-		min-width: 0;
-		font-family: var(--font-mono);
-		font-size: 10.5px;
-		border: 1px solid var(--border);
-		padding: 7px 9px;
-		border-radius: var(--r-sm);
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		color: var(--muted);
-	}
-
-	.bucket-block {
-		display: flex;
-		flex-direction: column;
-		gap: 8px;
-		border-top: 1px solid var(--border);
-		padding-top: 14px;
-		margin-top: 10px;
-	}
-
-	.bucket-head {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 10px;
-	}
-
-	.bucket-row {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		justify-content: space-between;
-		border: 1px solid var(--border);
-		border-radius: var(--r-md);
-		padding: 8px 10px;
-	}
-
-	.bucket-row.active {
-		border-color: var(--accent);
-	}
-
-	.bucket-row-text {
-		display: flex;
-		flex-direction: column;
-		gap: 2px;
-		min-width: 0;
-		flex: 1;
-	}
-
-	.bucket-name {
-		font-size: 12px;
-		font-weight: 650;
-	}
-
-	.bucket-active-chip {
-		font-size: 9px;
-		color: var(--accent);
-	}
-
-	.bucket-file {
-		font-size: 9.5px;
-		color: var(--muted);
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-
-	.bucket-actions {
-		display: flex;
-		align-items: center;
-		gap: 6px;
-		flex: none;
-	}
-
-	.trash-block {
-		display: flex;
-		flex-direction: column;
-		gap: 6px;
-		border: 1px dashed var(--border);
-		border-radius: var(--r-md);
-		padding: 10px;
-		margin-top: 6px;
-	}
-
-	.trash-head {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 10px;
-	}
-
-	.trash-row {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 10px;
-	}
-
-	.trash-name {
-		font-size: 11px;
-		color: var(--muted);
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-
-	.trash-actions {
-		display: flex;
-		align-items: center;
-		gap: 6px;
-		flex: none;
-	}
-
-	.dep-name {
-		font-weight: 650;
-		display: block;
-	}
-
-	.dep-status {
 		font-size: 12px;
 	}
 
